@@ -109,7 +109,7 @@ src/neko_gantcha/
 ├─ services/   AppStore(画面とデータの窓口、変更の通知、選択状態)
 └─ ui/         PySide6 の画面
 tests/         domain と data の自動テスト
-tools/         アイコンの生成
+tools/         アイコンの生成、README のスクリーンショットの撮影
 licenses/      exe に同梱する第三者ソフトウェアのライセンス
 docs/images/   README のスクリーンショット
 ```
