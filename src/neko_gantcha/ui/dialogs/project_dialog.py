@@ -13,12 +13,12 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QLineEdit,
-    QMessageBox,
     QPlainTextEdit,
     QVBoxLayout,
 )
 
 from neko_gantcha.domain.models import Project, ProjectStatus
+from neko_gantcha.ui.messages import ask_yes_no, warn
 from neko_gantcha.ui.widgets import color_icon
 
 if TYPE_CHECKING:
@@ -141,7 +141,7 @@ class ProjectDialog(QDialog):
     def accept(self) -> None:
         """名前が空でなければ閉じる。"""
         if not self._name.text().strip():
-            QMessageBox.warning(self, self.windowTitle(), "名前を入力してください。")
+            warn(self, self.windowTitle(), "名前を入力してください。")
             self._name.setFocus()
             return
         super().accept()
@@ -203,14 +203,12 @@ def confirm_delete_project(parent: QWidget, store: AppStore, project_id: int) ->
     detail = ""
     if count:
         detail = f"\n属するタスク {count} 件は残り、プロジェクトとの紐付けだけが外れます。"
-    answer = QMessageBox.question(
+    answer = ask_yes_no(
         parent,
         "プロジェクトの削除",
         f"「{project.name}」を削除しますか?{detail}\nこの操作は元に戻せません。",
-        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-        QMessageBox.StandardButton.No,
     )
-    if answer != QMessageBox.StandardButton.Yes:
+    if not answer:
         return False
     store.delete_project(project_id)
     return True

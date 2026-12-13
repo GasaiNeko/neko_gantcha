@@ -221,7 +221,7 @@ def _project_shown(project: Project, *, show_done: bool) -> bool:
     """プロジェクトをガントに出すか。
 
     Returns:
-        保管したものは出さず、完了したものは show_done のときだけ出す。
+        アーカイブしたものは出さず、完了したものは show_done のときだけ出す。
     """
     if project.status is ProjectStatus.ARCHIVED:
         return False

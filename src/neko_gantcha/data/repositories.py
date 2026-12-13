@@ -211,7 +211,7 @@ class CategoryRepository(_Repository[Category]):
         """分類を並び順に読む。
 
         Args:
-            include_archived: 保管した分類も含めるか。
+            include_archived: アーカイブした分類も含めるか。
 
         Returns:
             分類の一覧。

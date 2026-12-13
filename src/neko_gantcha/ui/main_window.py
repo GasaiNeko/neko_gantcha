@@ -30,6 +30,7 @@ from neko_gantcha.ui.dialogs.lock_dialog import show_lock_lost
 from neko_gantcha.ui.dialogs.settings_dialog import SettingsDialog
 from neko_gantcha.ui.filter_panel import FilterPanel
 from neko_gantcha.ui.gantt_view import GanttView
+from neko_gantcha.ui.messages import ask_yes_no, inform, warn
 from neko_gantcha.ui.theme import apply_palette, apply_theme, reload_stylesheet
 from neko_gantcha.ui.todo_view import TodoView
 
@@ -120,6 +121,8 @@ class MainWindow(QMainWindow):
         self._banner.setObjectName("readOnlyBanner")
         self._banner_text = QLabel()
         self._banner_text.setWordWrap(True)
+        # 編集中の人の名前はロックファイルから読むので、HTML として解釈させない
+        self._banner_text.setTextFormat(Qt.TextFormat.PlainText)
         self._reopen_button = QPushButton("編集用に開き直す")
         self._reopen_button.setToolTip("このウィンドウを閉じて、編集できる状態で開き直す")
         self._reopen_button.clicked.connect(self._reopen_for_editing)
@@ -159,7 +162,7 @@ class MainWindow(QMainWindow):
         try:
             self._store.export_json(Path(path))
         except OSError as exc:
-            QMessageBox.warning(self, "エクスポート", f"書き出せませんでした。\n{exc}")
+            warn(self, "エクスポート", f"書き出せませんでした。\n{exc}")
             return
         self.statusBar().showMessage(f"エクスポートしました: {path}", 10_000)
 
@@ -170,22 +173,21 @@ class MainWindow(QMainWindow):
         )
         if not path:
             return
-        answer = QMessageBox.warning(
+        answer = ask_yes_no(
             self,
             "インポート",
             "今のデータをすべて、選んだファイルの内容に置き換えます。\n"
             "置き換える前の状態はバックアップのフォルダに保存します。\n\n続けますか?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
+            icon=QMessageBox.Icon.Warning,
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        if not answer:
             return
         try:
             counts = self._store.import_json(Path(path), self._backup_dir)
         except (TransferError, OSError) as exc:
-            QMessageBox.warning(self, "インポート", f"読み込めませんでした。\n{exc}")
+            warn(self, "インポート", f"読み込めませんでした。\n{exc}")
             return
-        QMessageBox.information(
+        inform(
             self,
             "インポート",
             f"読み込みました。タスク {counts.get('tasks', 0)} 件、"
@@ -197,7 +199,7 @@ class MainWindow(QMainWindow):
         try:
             path = self._store.backup_now(self._backup_dir)
         except OSError as exc:
-            QMessageBox.warning(self, "バックアップ", f"バックアップできませんでした。\n{exc}")
+            warn(self, "バックアップ", f"バックアップできませんでした。\n{exc}")
             return
         self.statusBar().showMessage(f"バックアップしました: {path.name}", 10_000)
 
@@ -244,7 +246,7 @@ class MainWindow(QMainWindow):
         program, arguments = relaunch_command()
         started, _pid = QProcess.startDetached(program, arguments, str(Path.cwd()))
         if not started:
-            QMessageBox.warning(
+            warn(
                 self,
                 "ねこがんちゃ",
                 "アプリを開き直せませんでした。いったん閉じてから、もう一度起動してください。",

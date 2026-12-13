@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLineEdit,
     QMenu,
-    QMessageBox,
     QProgressBar,
     QPushButton,
     QToolButton,
@@ -30,6 +29,7 @@ from neko_gantcha.domain.models import TaskStatus
 from neko_gantcha.domain.todo import Section, format_row_remaining
 from neko_gantcha.services.store import VIEW_CALENDAR, VIEW_GANTT, ItemKind, ItemRef
 from neko_gantcha.ui.dialogs.dependency_dialog import add_dependency_interactive
+from neko_gantcha.ui.messages import ask_yes_no
 from neko_gantcha.ui.read_only import EditGuard
 from neko_gantcha.ui.widgets import color_icon, format_datetime, mix_colors
 
@@ -596,14 +596,12 @@ def confirm_delete_task(parent: QWidget, store: AppStore, task_id: int) -> bool:
         return False
     children = store.descendant_count(task_id)
     extra = f"\nサブタスク {children} 件(孫以下を含む)も一緒に削除されます。" if children else ""
-    answer = QMessageBox.question(
+    answer = ask_yes_no(
         parent,
         "タスクの削除",
         f"「{task.title}」を削除しますか?{extra}\nこの操作は元に戻せません。",
-        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-        QMessageBox.StandardButton.No,
     )
-    if answer != QMessageBox.StandardButton.Yes:
+    if not answer:
         return False
     store.delete_task(task_id)
     return True

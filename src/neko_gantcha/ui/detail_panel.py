@@ -8,7 +8,7 @@ from dataclasses import replace
 from datetime import datetime, time
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -73,6 +73,9 @@ _ROLE_ID = Qt.ItemDataRole.UserRole
 _ROLE_DEP = Qt.ItemDataRole.UserRole + 1  # 前後関係の (前のタスクの id, 後のタスクの id)
 
 
+_WEB_SCHEMES = frozenset({"http", "https"})  # リンクにしてよい URL の種類
+
+
 def _title_label() -> QLabel:
     """ページの上の、項目の名前を出すラベルを作る。
 
@@ -82,6 +85,8 @@ def _title_label() -> QLabel:
     label = QLabel()
     label.setObjectName("itemTitle")
     label.setWordWrap(True)
+    # 名前は利用者が書いたものなので、HTML として解釈させない
+    label.setTextFormat(Qt.TextFormat.PlainText)
     return label
 
 
@@ -737,8 +742,14 @@ class DetailPanel(QWidget):
             f"状況: {format_event_status(event, store.now())}",
         ]
         if event.url:
-            url = _escape(event.url)
-            lines.append(f'URL: <a href="{url}">{url}</a>')
+            link = web_link(event.url)
+            shown = _escape(event.url)
+            # http と https のほかはリンクにしない(file: などを押すと、そのファイルが開いてしまう)
+            lines.append(
+                f'URL: <a href="{_escape(link)}">{shown}</a>'
+                if link is not None
+                else f"URL: {shown}"
+            )
         if event.note:
             lines.append(_escape(event.note).replace("\n", "<br>"))
         self._event_summary.setText("<br>".join(lines))
@@ -812,6 +823,7 @@ class DetailPanel(QWidget):
         self._project_bar.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._project_goal = QLabel()
         self._project_goal.setWordWrap(True)
+        self._project_goal.setTextFormat(Qt.TextFormat.PlainText)
         edit_button = QPushButton("編集…")
         gantt_button = QPushButton("ガントで表示")
         delete_button = QPushButton("削除…")
@@ -944,6 +956,21 @@ def _day_at(now: datetime, at: time) -> datetime:
         今日の日付と at を合わせた日時。
     """
     return datetime.combine(now.date(), at)
+
+
+def web_link(text: str) -> str | None:
+    """押して開いてよい URL か確かめ、リンク先にする文字列を返す。
+
+    Args:
+        text: イベントに登録された URL。
+
+    Returns:
+        http か https で、ホスト名のある URL なら、符号化したリンク先。それ以外は None。
+    """
+    url = QUrl(text.strip(), QUrl.ParsingMode.StrictMode)
+    if not url.isValid() or url.scheme().lower() not in _WEB_SCHEMES or not url.host():
+        return None
+    return url.toString(QUrl.ComponentFormattingOption.FullyEncoded)
 
 
 def _escape(text: str) -> str:

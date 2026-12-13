@@ -13,7 +13,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
     QPushButton,
     QStackedWidget,
     QVBoxLayout,
@@ -25,6 +24,7 @@ from neko_gantcha.domain.models import EventRelation, Freq
 from neko_gantcha.domain.template import describe_offset, suggest_start, template_tree
 from neko_gantcha.services.store import ItemKind, ItemRef, TemplateNameError
 from neko_gantcha.ui.dialogs.event_dialog import _datetime_edit
+from neko_gantcha.ui.messages import ask_yes_no, inform, warn
 from neko_gantcha.ui.widgets import color_icon, from_qdatetime, to_qdatetime
 
 if TYPE_CHECKING:
@@ -64,18 +64,16 @@ def save_as_template(parent: QWidget, store: AppStore, event_id: int) -> EventTe
     try:
         template = store.save_template_from_event(event_id, name)
     except TemplateNameError:
-        answer = QMessageBox.question(
+        answer = ask_yes_no(
             parent,
             "テンプレートに保存",
             f"「{name}」というテンプレートはすでにあります。上書きしますか?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        if not answer:
             return None
         template = store.save_template_from_event(event_id, name, replace=True)
     count = store.template_task_counts().get(template.id, 0)
-    QMessageBox.information(
+    inform(
         parent,
         "テンプレートに保存",
         f"テンプレート「{template.name}」を保存しました(タスク {count} 件)。\n"
@@ -174,6 +172,7 @@ class TemplateEventDialog(QDialog):
         """
         self._name = QLineEdit()
         self._category = QLabel()
+        self._category.setTextFormat(Qt.TextFormat.PlainText)
         self._start = _datetime_edit()
         self._end = _datetime_edit()
         self._tasks = QListWidget()
@@ -290,7 +289,7 @@ class TemplateEventDialog(QDialog):
         try:
             self._store.rename_template(template.saved_id, name)
         except TemplateNameError:
-            QMessageBox.warning(
+            warn(
                 self, self.windowTitle(), f"「{name.strip()}」というテンプレートはすでにあります。"
             )
             return
@@ -300,15 +299,13 @@ class TemplateEventDialog(QDialog):
         template = self._template
         if template is None:
             return
-        answer = QMessageBox.question(
+        answer = ask_yes_no(
             self,
             "テンプレートの削除",
             f"テンプレート「{template.name}」を削除しますか?\n"
             "これまでに作ったイベントとタスクはそのまま残ります。",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
         )
-        if answer == QMessageBox.StandardButton.Yes:
+        if answer:
             self._store.delete_template(template.saved_id)
             self.reload()
 
@@ -320,7 +317,7 @@ class TemplateEventDialog(QDialog):
         if self._template is None:
             return
         if self._end.dateTime() < self._start.dateTime():
-            QMessageBox.warning(self, self.windowTitle(), "終了は開始より後の日時にしてください。")
+            warn(self, self.windowTitle(), "終了は開始より後の日時にしてください。")
             self._end.setFocus()
             return
         super().accept()

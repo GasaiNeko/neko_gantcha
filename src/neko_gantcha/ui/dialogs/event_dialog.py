@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 from neko_gantcha.domain.duplicate import EventPlan
 from neko_gantcha.domain.models import Event
 from neko_gantcha.services.store import ItemKind, ItemRef
+from neko_gantcha.ui.messages import plain_box, warn
 from neko_gantcha.ui.widgets import color_icon, from_qdatetime, to_qdatetime
 
 if TYPE_CHECKING:
@@ -96,11 +97,11 @@ class EventDialog(QDialog):
     def accept(self) -> None:
         """名前と日時を確かめてから閉じる。"""
         if not self._name.text().strip():
-            QMessageBox.warning(self, self.windowTitle(), "名前を入力してください。")
+            warn(self, self.windowTitle(), "名前を入力してください。")
             self._name.setFocus()
             return
         if self._end.dateTime() < self._start.dateTime():
-            QMessageBox.warning(self, self.windowTitle(), "終了は開始より後の日時にしてください。")
+            warn(self, self.windowTitle(), "終了は開始より後の日時にしてください。")
             self._end.setFocus()
             return
         super().accept()
@@ -211,7 +212,7 @@ class DuplicateEventDialog(QDialog):
     def accept(self) -> None:
         """日時を確かめてから閉じる。"""
         if self._end.dateTime() < self._start.dateTime():
-            QMessageBox.warning(self, self.windowTitle(), "終了は開始より後の日時にしてください。")
+            warn(self, self.windowTitle(), "終了は開始より後の日時にしてください。")
             self._end.setFocus()
             return
         super().accept()
@@ -269,9 +270,7 @@ def confirm_delete_event(parent: QWidget, store: AppStore, event_id: int) -> boo
     if event is None:
         return False
     task_count = len(store.event_tasks(event_id))
-    box = QMessageBox(parent)
-    box.setIcon(QMessageBox.Icon.Question)
-    box.setWindowTitle("イベントの削除")
+    box = plain_box(parent, "イベントの削除", "", icon=QMessageBox.Icon.Question)
     if task_count == 0:
         box.setText(f"「{event.name}」を削除しますか?\nこの操作は元に戻せません。")
         delete_all = box.addButton("削除", QMessageBox.ButtonRole.DestructiveRole)

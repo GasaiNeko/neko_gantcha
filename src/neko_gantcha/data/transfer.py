@@ -126,7 +126,7 @@ def read_export(path: Path) -> ExportData:
     """
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         msg = f"ファイルを読み込めません：{exc}"
         raise TransferError(msg) from exc
     if not isinstance(data, dict) or data.get("format") != FORMAT:

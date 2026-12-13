@@ -1,4 +1,4 @@
-"""設定画面。配色と、分類の追加・名前・色・リセット時刻・並び順・アーカイブ・削除。
+"""設定画面。配色・強調の色・週の始まりと、分類の追加・名前・色・リセット時刻・並び順・アーカイブ・削除。
 
 入力を確定した時点で保存する(保存ボタンは置かない)。
 """
@@ -22,7 +22,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
     QPushButton,
     QSpinBox,
     QTimeEdit,
@@ -32,6 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from neko_gantcha.domain.models import Accent, Category, Theme, WeekStart
+from neko_gantcha.ui.messages import ask_yes_no, warn
 from neko_gantcha.ui.theme import ACCENT_LABELS, ACCENTS, THEME_LABELS
 from neko_gantcha.ui.widgets import color_icon
 
@@ -44,7 +44,7 @@ WEEK_START_LABELS = {WeekStart.MONDAY: "月曜", WeekStart.SUNDAY: "日曜"}
 
 
 class SettingsDialog(QDialog):
-    """設定画面。配色、週の始まり、分類を編集する。
+    """設定画面。配色、強調の色、週の始まり、分類を編集する。
 
     Args:
         store: データ操作の窓口。
@@ -165,7 +165,7 @@ class SettingsDialog(QDialog):
         return self._form
 
     def _build_app_row(self) -> QHBoxLayout:
-        """アプリ全体の設定(配色と週の始まり)の選択欄を作る。
+        """アプリ全体の設定(配色、週の始まり、強調の色)の選択欄を作る。
 
         Returns:
             選択欄を並べたレイアウト。
@@ -299,7 +299,7 @@ class SettingsDialog(QDialog):
         try:
             saved = self._store.save_category(category)
         except ValueError as exc:
-            QMessageBox.warning(self, "設定", _message(exc))
+            warn(self, "設定", _message(exc))
             if self._category is not None:
                 self._show(self._category.saved_id)
             return
@@ -319,7 +319,7 @@ class SettingsDialog(QDialog):
         try:
             category = self._store.save_category(Category(name=name, color="#8B5CF6"))
         except ValueError as exc:
-            QMessageBox.warning(self, "分類の追加", _message(exc))
+            warn(self, "分類の追加", _message(exc))
             return
         self.reload(category.id)
         self._name.setFocus()
@@ -333,19 +333,17 @@ class SettingsDialog(QDialog):
         category = self._category
         if category is None:
             return
-        answer = QMessageBox.question(
+        answer = ask_yes_no(
             self,
             "分類の削除",
             f"分類「{category.name}」を削除しますか?\nこの操作は元に戻せません。",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        if not answer:
             return
         try:
             self._store.delete_category(category.saved_id)
         except ValueError as exc:
-            QMessageBox.warning(self, "分類の削除", _message(exc))
+            warn(self, "分類の削除", _message(exc))
             return
         self._category = None
         self.reload()
