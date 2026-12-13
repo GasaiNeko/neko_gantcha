@@ -685,15 +685,6 @@ class TimelineView(QGraphicsView):
             return
         super().keyPressEvent(event)
 
-    @property
-    def drag_days(self) -> int:
-        """ドラッグ中の帯をずらしている日数。
-
-        Returns:
-            日数。ドラッグしていなければ 0。
-        """
-        return self._drag_days
-
     def cancel_drag(self) -> None:
         """ドラッグを取り消して帯を元の位置に戻す。"""
         if self._drag is None:

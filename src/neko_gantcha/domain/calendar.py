@@ -378,15 +378,6 @@ class TimedBlock:
     lane: int = 0  # 重なりの中での列(0 が左)
     lanes: int = 1  # 重なりのまとまりの列数
 
-    @property
-    def is_event(self) -> bool:
-        """イベントの項目か。
-
-        Returns:
-            イベントなら True、タスクなら False。
-        """
-        return self.event is not None
-
 
 @dataclass(frozen=True, slots=True)
 class WeekView:

@@ -165,7 +165,7 @@ def test_filter_by_category_and_done(store: AppStore) -> None:
 
 
 def test_tasks_survive_restart(tmp_path: Path, clock: Clock) -> None:
-    """単発タスクと恒常タスクが、DB を開き直しても残る(フェーズ2の完了条件)。"""
+    """単発タスクと恒常タスクが、DB を開き直しても残る。"""
     path = tmp_path / "neko_gantcha.db"
     first = db.open_database(path)
     store = AppStore(first, clock)

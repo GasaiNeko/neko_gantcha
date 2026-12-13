@@ -2,17 +2,17 @@
 
 Qt の `QStyleHints.setColorScheme` でアプリ全体のライト・ダークを決める。`Unknown` を渡すと
 Windows の設定に従う状態に戻る。そのうえで、ライトとダークのそれぞれに、灰色を少しやわらげた
-背景と、明るい山吹色のアクセントのパレットをあてる。画面の色はすべてパレットから作っているので、
+背景と、選んだ強調の色(既定は明るい山吹色)のパレットをあてる。画面の色はすべてパレットから作っているので、
 パレットを替えれば描き直しで追従する。
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
-from neko_gantcha.domain.models import Theme
+from neko_gantcha.domain.models import Accent, Theme
 
 THEME_LABELS = {
     Theme.SYSTEM: "Windows に合わせる",
@@ -24,6 +24,14 @@ _SCHEMES = {
     Theme.SYSTEM: Qt.ColorScheme.Unknown,
     Theme.LIGHT: Qt.ColorScheme.Light,
     Theme.DARK: Qt.ColorScheme.Dark,
+}
+
+ACCENT_LABELS = {
+    Accent.AMBER: "山吹色",
+    Accent.BLUE: "青",
+    Accent.GREEN: "緑",
+    Accent.PINK: "桃色",
+    Accent.PURPLE: "紫",
 }
 
 _Role = QPalette.ColorRole
@@ -42,8 +50,8 @@ class Tones:
         text: 文字。
         muted: 薄い文字(入力欄の案内、使えない項目)。
         line: 枠と罫線。
-        accent: 選択とアクセントの色。
-        on_accent: アクセントの上の文字。
+        accent: 選択などに使う強調の色。
+        on_accent: 強調の色の上の文字。
         link: リンクの文字。
     """
 
@@ -86,6 +94,32 @@ DARK_TONES = Tones(
 )
 
 
+@dataclass(frozen=True, slots=True)
+class AccentTones:
+    """強調の色と、それに合わせたリンクの色。
+
+    強調の色の上には濃い文字(Tones.on_accent)を置くので、どれも明るめの色にしている。
+
+    Attributes:
+        accent: 強調の色。
+        link_light: ライトのときのリンクの色。
+        link_dark: ダークのときのリンクの色。
+    """
+
+    accent: str
+    link_light: str
+    link_dark: str
+
+
+ACCENTS = {
+    Accent.AMBER: AccentTones("#F0A43A", "#9A5800", "#F5B65C"),
+    Accent.BLUE: AccentTones("#6AA8F7", "#1F5FBF", "#8DBEFA"),
+    Accent.GREEN: AccentTones("#4CC38A", "#17784A", "#6FD3A2"),
+    Accent.PINK: AccentTones("#F28AB6", "#B02F6A", "#F5A3C6"),
+    Accent.PURPLE: AccentTones("#AE92F5", "#6A44C6", "#C2ADF8"),
+}
+
+
 def soft_palette(tones: Tones) -> QPalette:
     """色の組からパレットを作る。
 
@@ -126,27 +160,44 @@ def soft_palette(tones: Tones) -> QPalette:
     return palette
 
 
-def tones_for(scheme: Qt.ColorScheme) -> Tones:
-    """ライト・ダークに合う色の組を返す。
+def tones_for(scheme: Qt.ColorScheme, accent: Accent = Accent.AMBER) -> Tones:
+    """ライト・ダークと強調の色に合う色の組を返す。
 
     Args:
         scheme: 今の配色。
+        accent: 強調の色。
 
     Returns:
-        ダークならダーク用、それ以外はライト用の色の組。
+        ダークならダーク用、それ以外はライト用の色の組に、強調の色をあてたもの。
     """
-    return DARK_TONES if scheme == Qt.ColorScheme.Dark else LIGHT_TONES
+    dark = scheme == Qt.ColorScheme.Dark
+    tones = DARK_TONES if dark else LIGHT_TONES
+    colors = ACCENTS[accent]
+    link = colors.link_dark if dark else colors.link_light
+    if colors.accent == tones.accent and link == tones.link:
+        return tones
+    return replace(tones, accent=colors.accent, link=link)
 
 
-def apply_theme(theme: Theme | str) -> None:
-    """アプリ全体の配色を切り替える。"""
+def apply_theme(theme: Theme | str, accent: Accent = Accent.AMBER) -> None:
+    """アプリ全体の配色を切り替える。
+
+    Args:
+        theme: ライト・ダーク・Windows に合わせる、のどれか。
+        accent: 強調の色。
+    """
     QApplication.styleHints().setColorScheme(_SCHEMES[Theme(theme)])
-    apply_palette()
+    apply_palette(accent)
 
 
-def apply_palette() -> None:
-    """今のライト・ダークに合わせて、やわらかい色のパレットをアプリにあてる。"""
-    QApplication.setPalette(soft_palette(tones_for(QApplication.styleHints().colorScheme())))
+def apply_palette(accent: Accent = Accent.AMBER) -> None:
+    """今のライト・ダークと強調の色に合わせて、やわらかい色のパレットをアプリにあてる。
+
+    Args:
+        accent: 強調の色。
+    """
+    scheme = QApplication.styleHints().colorScheme()
+    QApplication.setPalette(soft_palette(tones_for(scheme, accent)))
 
 
 def reload_stylesheet(app: QApplication) -> None:

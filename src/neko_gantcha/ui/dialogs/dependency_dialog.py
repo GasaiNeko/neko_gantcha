@@ -2,9 +2,10 @@
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QInputDialog, QMessageBox
+from PySide6.QtWidgets import QInputDialog
 
 from neko_gantcha.domain.models import TaskStatus
+from neko_gantcha.ui.messages import inform
 
 if TYPE_CHECKING:
     from PySide6.QtWidgets import QWidget
@@ -54,7 +55,7 @@ def add_dependency_interactive(
     title = "前のタスクを追加" if as_predecessor else "後のタスクを追加"
     candidates = store.dependency_candidates(task_id, as_predecessor=as_predecessor)
     if not candidates:
-        QMessageBox.information(parent, title, "前後関係を結べるタスクがありません。")
+        inform(parent, title, "前後関係を結べるタスクがありません。")
         return False
     categories = {c.saved_id: c for c in store.categories(include_archived=True)}
     labels: list[str] = []

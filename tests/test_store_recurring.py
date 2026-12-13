@@ -36,7 +36,7 @@ def visible_row(store: AppStore, task_id: int) -> TodoRow | None:
 
 
 def test_daily_becomes_undone_after_reset(store: AppStore, clock: Clock) -> None:
-    """リセット時刻をまたぐと日課が未達成に戻る(フェーズ3の完了条件)。"""
+    """リセット時刻をまたぐと日課が未達成に戻る。"""
     task = store.add_task("デイリーミッション", GAME_A, freq=Freq.DAILY)
     store.set_filter(show_done=True)
     clock.now = dt("2026-11-17T03:00:00")  # ソシャゲAは 5:00 リセット。まだ 11/16 の日課

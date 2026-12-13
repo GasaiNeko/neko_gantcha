@@ -54,6 +54,16 @@ class Theme(StrEnum):
     DARK = "dark"
 
 
+class Accent(StrEnum):
+    """強調の色。選択中の項目、今日の印、進み具合の帯などに使う。"""
+
+    AMBER = "amber"
+    BLUE = "blue"
+    GREEN = "green"
+    PINK = "pink"
+    PURPLE = "purple"
+
+
 class WeekStart(StrEnum):
     """カレンダーとガントチャートで、週の最初に置く曜日。"""
 

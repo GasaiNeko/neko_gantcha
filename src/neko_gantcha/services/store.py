@@ -42,6 +42,7 @@ from neko_gantcha.domain.gantt import (
     dragged_range,
 )
 from neko_gantcha.domain.models import (
+    Accent,
     Dependency,
     EventRelation,
     Freq,
@@ -74,6 +75,7 @@ VIEW_TODO = "todo"
 VIEW_CALENDAR = "calendar"
 VIEW_GANTT = "gantt"
 THEME_KEY = "theme"
+ACCENT_KEY = "accent"
 WEEK_START_KEY = "week_start"
 
 
@@ -177,6 +179,7 @@ class AppStore(QObject):  # noqa: PLR0904
     periods_changed = Signal()  # 日課・週課・月課のいずれかがリセットをまたいだ
     reveal_requested = Signal(str)  # 「○○で表示」: 指定のビューへ切り替える
     theme_changed = Signal(str)  # Theme の値。設定画面で配色を変えた
+    accent_changed = Signal(str)  # Accent の値。設定画面で強調の色を変えた
     week_start_changed = Signal()  # 設定画面で週の始まりを変えた
     read_only_changed = Signal()  # 読み取り専用になった、または編集していた人が閉じた
 
@@ -233,6 +236,29 @@ class AppStore(QObject):  # noqa: PLR0904
             return
         self._save_setting(THEME_KEY, theme.value)
         self.theme_changed.emit(theme.value)
+
+    def accent(self) -> Accent:
+        """保存されている強調の色を返す。
+
+        Returns:
+            強調の色。未設定や不明な値は山吹色。
+        """
+        try:
+            return Accent(self._setting(ACCENT_KEY) or Accent.AMBER)
+        except ValueError:
+            return Accent.AMBER
+
+    def set_accent(self, accent: Accent | str) -> None:
+        """強調の色を保存し、変わったら accent_changed を出す。
+
+        Args:
+            accent: 新しい強調の色。コンボボックスから来る素の str も受ける。
+        """
+        accent = Accent(accent)
+        if accent == self.accent():
+            return
+        self._save_setting(ACCENT_KEY, accent.value)
+        self.accent_changed.emit(accent.value)
 
     def week_start(self) -> WeekStart:
         """保存されている週の始まりを返す。
@@ -359,7 +385,7 @@ class AppStore(QObject):  # noqa: PLR0904
         """分類を並び順に返す。
 
         Args:
-            include_archived: 保管した分類も含めるか。
+            include_archived: アーカイブした分類も含めるか。
 
         Returns:
             分類の一覧。
@@ -407,7 +433,7 @@ class AppStore(QObject):  # noqa: PLR0904
     def projects(self) -> list[Project]:
         """左ペインに出すプロジェクトを返す(分類の絞り込みが効く)。
 
-        進行中のものだけ。完了したものは show_done のときだけ含める。保管したものは出さない。
+        進行中のものだけ。完了したものは show_done のときだけ含める。アーカイブしたものは出さない。
 
         Returns:
             目標日の近い順のプロジェクト(目標日のないものは最後)。
@@ -861,7 +887,7 @@ class AppStore(QObject):  # noqa: PLR0904
             ref: 調べる項目。
 
         Returns:
-            イベント、保管していないプロジェクト、日付のある単発タスクなら True。
+            イベント、アーカイブしていないプロジェクト、日付のある単発タスクなら True。
         """
         if ref is None:
             return False
@@ -887,7 +913,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self.reveal_requested.emit(view)
 
     def _categories_by_id(self) -> dict[int, Category]:
-        """保管したものも含めて、分類を id で引けるようにする。
+        """アーカイブしたものも含めて、分類を id で引けるようにする。
 
         Returns:
             分類 id → 分類。
@@ -1370,17 +1396,6 @@ class AppStore(QObject):  # noqa: PLR0904
         """
         return self._templates.task_counts()
 
-    def template_named(self, name: str) -> EventTemplate | None:
-        """名前でテンプレートを探す。
-
-        Args:
-            name: テンプレートの名前。前後の空白は除く。
-
-        Returns:
-            テンプレート。なければ None。
-        """
-        return self._templates.get_by_name(name.strip())
-
     @_writes
     def save_template_from_event(
         self, event_id: int, name: str, *, replace: bool = False
@@ -1617,7 +1632,7 @@ class AppStore(QObject):  # noqa: PLR0904
 
     @_writes
     def delete_category(self, category_id: int) -> None:
-        """使われていない分類を削除する。隠したいときは保管する。
+        """使われていない分類を削除する。隠したいときはアーカイブにする。
 
         Args:
             category_id: 分類の id。

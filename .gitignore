@@ -1,15 +1,13 @@
-# Python-generated files
+# Python のキャッシュと、PyInstaller のビルドの出力
 __pycache__/
 *.py[oc]
 build/
 dist/
-wheels/
-*.egg-info
 
-# Virtual environments
+# 仮想環境
 .venv
 
-# Tools
+# ツールのキャッシュ
 .pytest_cache/
 .ruff_cache/
 

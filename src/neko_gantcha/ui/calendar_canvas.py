@@ -35,7 +35,7 @@ SATURDAY_COL = 5
 SUNDAY_COL = 6
 ENDED_ALPHA = 110  # 終了したイベントの帯の不透明度
 GRID_LINE = 0.1  # 罫線の濃さ(背景に文字の色を混ぜる割合)
-# 選択中の行や今日の列の濃さ。琥珀色を薄く重ねると暗い背景で茶色に見えるので、灰色で示す
+# 選択中の行や今日の列の濃さ。強調の色を薄く重ねると暗い背景で濁って見えるので、灰色で示す
 SELECTED_TINT = 0.14
 ROUND = 6  # 帯や枠の角の丸み
 _WHITE = QColor("#FFFFFF")
@@ -191,17 +191,6 @@ class CalendarCanvas(QWidget):
             if rect.contains(pos):
                 return day
         return None
-
-    def item_rects(self, ref: ItemRef) -> list[QRect]:
-        """指定した項目が描かれている矩形を返す(テストと確認用)。
-
-        Args:
-            ref: 項目。
-
-        Returns:
-            矩形の一覧。
-        """
-        return [rect for rect, hit in self._item_hits if hit == ref]
 
     def double_click_target(self, pos: QPoint) -> date | datetime | None:
         """ダブルクリックで追加するタスクの期限を返す。既定ではその日。

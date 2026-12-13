@@ -61,6 +61,7 @@ uv sync                                 依存のインストール
 uv run python -m neko_gantcha           開発実行(データはプロジェクト直下の data\ に保存)
 uv run pytest                           テスト
 uv run pyinstaller build.spec --noconfirm   exe のビルド(アイコンを変えたときは --clean も付ける)
+uv run python tools/capture_screenshots.py  README のスクリーンショット(docs\images)を撮り直す
 ```
 
 - exe のビルドは `dist\NekoGantcha\` を作り直すので、そこにある `data\` も消える。ビルドの前に `data\` があれば退避し、ビルドの後に戻す。
@@ -222,6 +223,10 @@ subprocess.run(cmd, check=True)  # noqa: S603  # cmd は固定値のリストで
 - private なメンバーへのアクセスと import(SLF001、PLC2701)
 - `__init__.py` がないこと(INP001)
 - docstring(D、DOC)
+
+### ツール(`tools/`)で外しているルール
+
+`tools/*.py` は単体で実行するスクリプトなので、`__init__.py` がないこと(INP001)と、bool を位置引数で渡すこと(FBT003)だけを外している。
 
 ### ルールの調べ方
 

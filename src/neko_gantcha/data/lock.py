@@ -68,9 +68,10 @@ def read_lock(path: Path) -> LockOwner | None:
     except FileNotFoundError:
         return None
     try:
-        # JSON の形が違えば ValueError、辞書でなければ AttributeError、項目が違えば TypeError
+        # JSON の形が違えば ValueError、辞書でなければ AttributeError、項目が違えば TypeError、
+        # 入れ子が深すぎれば RecursionError
         return LockOwner.from_dict(json.loads(text))
-    except (ValueError, TypeError, AttributeError) as exc:
+    except (ValueError, TypeError, AttributeError, RecursionError) as exc:
         msg = f"ロックファイルを読めません：{path}"
         raise ValueError(msg) from exc
 

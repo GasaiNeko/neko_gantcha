@@ -211,7 +211,7 @@ class CategoryRepository(_Repository[Category]):
         """分類を並び順に読む。
 
         Args:
-            include_archived: 保管した分類も含めるか。
+            include_archived: アーカイブした分類も含めるか。
 
         Returns:
             分類の一覧。
@@ -280,29 +280,6 @@ class EventRepository(_Repository[Event]):
         if category_id is None:
             return self._select()
         return self._select("category_id = ?", (category_id,))
-
-    def list_overlapping(self, start: datetime, end: datetime) -> list[Event]:
-        """期間 [start, end) と重なるイベントを読む。
-
-        Args:
-            start: 期間の始まり。
-            end: 期間の終わり(含まない)。
-
-        Returns:
-            重なるイベント。
-        """
-        return self._select("start_at < ? AND end_at > ?", (_iso(end), _iso(start)))
-
-    def list_active(self, now: datetime) -> list[Event]:
-        """開催中のイベントを読む。
-
-        Args:
-            now: 現在の日時。
-
-        Returns:
-            now の時点で開催中のイベント。
-        """
-        return self._select("start_at <= ? AND end_at > ?", (_iso(now), _iso(now)))
 
 
 class ProjectRepository(_Repository[Project]):
@@ -630,20 +607,6 @@ class CompletionRepository:
             (task_id, period_key),
         ).fetchone()
         return self._from_row(row) if row else None
-
-    def list_for_task(self, task_id: int) -> list[Completion]:
-        """タスクの達成記録を期間の順に読む。
-
-        Args:
-            task_id: タスクの id。
-
-        Returns:
-            達成記録の一覧。
-        """
-        rows = self._conn.execute(
-            "SELECT * FROM completions WHERE task_id = ? ORDER BY period_key", (task_id,)
-        )
-        return [self._from_row(row) for row in rows]
 
     def list_for_keys(self, period_keys: Iterable[str]) -> list[Completion]:
         """指定した period_key のいずれかに属する達成記録を読む。

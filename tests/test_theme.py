@@ -7,12 +7,21 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
 
-from neko_gantcha.ui.theme import DARK_TONES, LIGHT_TONES, soft_palette, tones_for
+from neko_gantcha.domain.models import Accent
+from neko_gantcha.ui.theme import (
+    ACCENT_LABELS,
+    ACCENTS,
+    DARK_TONES,
+    LIGHT_TONES,
+    soft_palette,
+    tones_for,
+)
 
 if TYPE_CHECKING:
     from neko_gantcha.ui.theme import Tones
 
 TONES = [LIGHT_TONES, DARK_TONES]
+SCHEMES = [Qt.ColorScheme.Light, Qt.ColorScheme.Dark]
 
 
 def _luminance(color: str) -> float:
@@ -54,3 +63,24 @@ def test_tones_follow_color_scheme() -> None:
     assert tones_for(Qt.ColorScheme.Dark) is DARK_TONES
     assert tones_for(Qt.ColorScheme.Light) is LIGHT_TONES
     assert tones_for(Qt.ColorScheme.Unknown) is LIGHT_TONES
+
+
+@pytest.mark.parametrize("scheme", SCHEMES)
+@pytest.mark.parametrize("accent", list(Accent))
+def test_every_accent_is_readable(scheme: Qt.ColorScheme, accent: Accent) -> None:
+    tones = tones_for(scheme, accent)
+    assert tones.accent == ACCENTS[accent].accent
+    assert contrast(tones.on_accent, tones.accent) >= 4.5
+    assert contrast(tones.link, tones.base) >= 4.5
+
+
+def test_accent_changes_only_accent_and_link() -> None:
+    tones = tones_for(Qt.ColorScheme.Dark, Accent.BLUE)
+    assert tones.link == ACCENTS[Accent.BLUE].link_dark
+    assert tones.base == DARK_TONES.base
+    assert tones.on_accent == DARK_TONES.on_accent
+    assert tones_for(Qt.ColorScheme.Light, Accent.AMBER) is LIGHT_TONES
+
+
+def test_every_accent_has_label() -> None:
+    assert set(ACCENT_LABELS) == set(Accent) == set(ACCENTS)

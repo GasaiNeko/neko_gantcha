@@ -1,4 +1,4 @@
-"""タスク間の前後関係(フェーズ11)のテスト。"""
+"""タスク間の前後関係のテスト。"""
 
 import json
 from dataclasses import replace

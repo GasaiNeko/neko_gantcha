@@ -1,4 +1,4 @@
-"""イベントのテンプレート(フェーズ10)のテスト。"""
+"""イベントのテンプレートのテスト。"""
 
 import json
 from dataclasses import replace

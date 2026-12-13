@@ -16,14 +16,18 @@ QLabel#info {
 }
 
 /* 共有フォルダでほかの人が編集中のときに、上に出す帯 */
-QLabel#readOnlyBanner {
-    /* 琥珀色を薄く重ねると暗い背景で茶色に見えるので、灰色の地に強調の色の線を引く */
+QFrame#readOnlyBanner {
+    /* 強調の色を薄く重ねると暗い背景で濁って見えるので、灰色の地に強調の色の線を引く */
     background: rgba(128, 128, 128, 0.16);
     border: 1px solid rgba(128, 128, 128, 0.30);
     border-left: 4px solid palette(highlight);
     border-radius: 8px;
     padding: 6px 10px;
     margin-bottom: 4px;
+}
+
+QFrame#readOnlyBanner QLabel {
+    background: transparent;
 }
 
 /* 一覧はカードのように角を丸める */
@@ -61,7 +65,7 @@ QTreeWidget#todoTree::item:hover {
     background: rgba(128, 128, 128, 0.10);
 }
 
-/* 選択は明るめの灰色を敷き、左端に山吹色の印を付ける。文字の色はそのままにする */
+/* 選択は明るめの灰色を敷き、左端に強調の色の印を付ける。文字の色はそのままにする */
 QListWidget::item:selected,
 QTreeWidget#todoTree::branch:selected {
     background: rgba(128, 128, 128, 0.20);
@@ -134,7 +138,7 @@ QProgressBar {
 
 QProgressBar::chunk {
     border-radius: 5px;
-    background: rgba(240, 164, 58, 0.75);
+    background: palette(highlight);  /* 設定画面で選んだ強調の色 */
 }
 
 QMenu {

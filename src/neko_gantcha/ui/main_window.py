@@ -3,14 +3,17 @@
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtCore import QProcess, Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
+    QFrame,
+    QHBoxLayout,
     QLabel,
     QMainWindow,
     QMessageBox,
+    QPushButton,
     QSplitter,
     QTabWidget,
     QVBoxLayout,
@@ -19,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from neko_gantcha import paths
 from neko_gantcha.data.transfer import TransferError
+from neko_gantcha.relaunch import relaunch_command
 from neko_gantcha.services.store import VIEW_CALENDAR, VIEW_GANTT, VIEW_TODO
 from neko_gantcha.ui.calendar_view import CalendarView
 from neko_gantcha.ui.detail_panel import DetailPanel
@@ -26,6 +30,7 @@ from neko_gantcha.ui.dialogs.lock_dialog import show_lock_lost
 from neko_gantcha.ui.dialogs.settings_dialog import SettingsDialog
 from neko_gantcha.ui.filter_panel import FilterPanel
 from neko_gantcha.ui.gantt_view import GanttView
+from neko_gantcha.ui.messages import ask_yes_no, inform, warn
 from neko_gantcha.ui.theme import apply_palette, apply_theme, reload_stylesheet
 from neko_gantcha.ui.todo_view import TodoView
 
@@ -70,7 +75,9 @@ class MainWindow(QMainWindow):
             VIEW_GANTT: self.gantt_view,
         }
         store.reveal_requested.connect(self._show_view)
-        store.theme_changed.connect(apply_theme)
+        store.theme_changed.connect(self._apply_theme)
+        # 強調の色はライト・ダークを変えないので、ここで描き直しを予約する
+        store.accent_changed.connect(self._on_color_scheme_changed)
         # 設定画面での切り替えも、Windows 側の切り替えも、ここで受けて描き直す
         QApplication.styleHints().colorSchemeChanged.connect(self._on_color_scheme_changed)
         self._restyle_pending = False
@@ -96,16 +103,34 @@ class MainWindow(QMainWindow):
         splitter.setStretchFactor(2, 0)
         splitter.setSizes([210, 710, 360])
         splitter.setChildrenCollapsible(False)
-        self._banner = QLabel()
-        self._banner.setObjectName("readOnlyBanner")
-        self._banner.setWordWrap(True)
         central = QWidget()
         layout = QVBoxLayout(central)
         layout.setContentsMargins(8, 6, 8, 0)
         layout.setSpacing(0)
-        layout.addWidget(self._banner)
+        layout.addWidget(self._build_banner())
         layout.addWidget(splitter, 1)
         return central
+
+    def _build_banner(self) -> QFrame:
+        """読み取り専用のときに上に出す帯を作る。
+
+        Returns:
+            文言と「編集用に開き直す」ボタンを並べた帯。
+        """
+        self._banner = QFrame()
+        self._banner.setObjectName("readOnlyBanner")
+        self._banner_text = QLabel()
+        self._banner_text.setWordWrap(True)
+        # 編集中の人の名前はロックファイルから読むので、HTML として解釈させない
+        self._banner_text.setTextFormat(Qt.TextFormat.PlainText)
+        self._reopen_button = QPushButton("編集用に開き直す")
+        self._reopen_button.setToolTip("このウィンドウを閉じて、編集できる状態で開き直す")
+        self._reopen_button.clicked.connect(self._reopen_for_editing)
+        layout = QHBoxLayout(self._banner)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self._banner_text, 1)
+        layout.addWidget(self._reopen_button)
+        return self._banner
 
     # --- メニュー ---
 
@@ -137,7 +162,7 @@ class MainWindow(QMainWindow):
         try:
             self._store.export_json(Path(path))
         except OSError as exc:
-            QMessageBox.warning(self, "エクスポート", f"書き出せませんでした。\n{exc}")
+            warn(self, "エクスポート", f"書き出せませんでした。\n{exc}")
             return
         self.statusBar().showMessage(f"エクスポートしました: {path}", 10_000)
 
@@ -148,22 +173,21 @@ class MainWindow(QMainWindow):
         )
         if not path:
             return
-        answer = QMessageBox.warning(
+        answer = ask_yes_no(
             self,
             "インポート",
             "今のデータをすべて、選んだファイルの内容に置き換えます。\n"
             "置き換える前の状態はバックアップのフォルダに保存します。\n\n続けますか?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
+            icon=QMessageBox.Icon.Warning,
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        if not answer:
             return
         try:
             counts = self._store.import_json(Path(path), self._backup_dir)
         except (TransferError, OSError) as exc:
-            QMessageBox.warning(self, "インポート", f"読み込めませんでした。\n{exc}")
+            warn(self, "インポート", f"読み込めませんでした。\n{exc}")
             return
-        QMessageBox.information(
+        inform(
             self,
             "インポート",
             f"読み込みました。タスク {counts.get('tasks', 0)} 件、"
@@ -175,7 +199,7 @@ class MainWindow(QMainWindow):
         try:
             path = self._store.backup_now(self._backup_dir)
         except OSError as exc:
-            QMessageBox.warning(self, "バックアップ", f"バックアップできませんでした。\n{exc}")
+            warn(self, "バックアップ", f"バックアップできませんでした。\n{exc}")
             return
         self.statusBar().showMessage(f"バックアップしました: {path.name}", 10_000)
 
@@ -202,15 +226,33 @@ class MainWindow(QMainWindow):
         # バックアップは編集している人のアプリがとる
         self._backup_action.setEnabled(not read_only)
         self._banner.setVisible(read_only)
+        self._reopen_button.setVisible(store.editor_left)
         if store.editor_left:
-            self._banner.setText(
+            self._banner_text.setText(
                 f"読み取り専用：{store.editor} がアプリを閉じました。"
-                "このアプリを開き直すと編集できます。"
+                "「編集用に開き直す」を押すと編集できます。"
             )
         elif read_only:
-            self._banner.setText(
+            self._banner_text.setText(
                 f"読み取り専用：{store.editor} が編集中です。変更は数秒おきに読み込んで表示します。"
             )
+
+    def _reopen_for_editing(self) -> None:
+        """アプリを新しく起動し、このウィンドウを閉じる。
+
+        新しいアプリがロックを取って編集用に開く。その間にほかの人が編集用に開いていたら、
+        新しいアプリが起動時の確認を出す。
+        """
+        program, arguments = relaunch_command()
+        started, _pid = QProcess.startDetached(program, arguments, str(Path.cwd()))
+        if not started:
+            warn(
+                self,
+                "ねこがんちゃ",
+                "アプリを開き直せませんでした。いったん閉じてから、もう一度起動してください。",
+            )
+            return
+        self.close()
 
     def _show_view(self, name: str) -> None:
         """「○○で表示」で指定されたビューのタブに切り替える。"""
@@ -219,6 +261,10 @@ class MainWindow(QMainWindow):
             self.tabs.setCurrentWidget(view)
 
     # --- 配色 ---
+
+    def _apply_theme(self) -> None:
+        """設定画面で変えたライト・ダークを、今の強調の色とあわせてあてる。"""
+        apply_theme(self._store.theme(), self._store.accent())
 
     def _on_color_scheme_changed(self) -> None:
         """配色が変わったら、描き直しを1回にまとめて予約する。"""
@@ -230,7 +276,7 @@ class MainWindow(QMainWindow):
     def _restyle(self) -> None:
         """配色が変わったあと、スタイルシートとパレットから作った色を作り直す。"""
         self._restyle_pending = False
-        apply_palette()
+        apply_palette(self._store.accent())
         app = QApplication.instance()
         if isinstance(app, QApplication):
             reload_stylesheet(app)

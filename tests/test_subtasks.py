@@ -1,4 +1,4 @@
-"""多階層サブタスク(フェーズ8)のテスト。"""
+"""多階層サブタスクのテスト。"""
 
 from dataclasses import replace
 from datetime import datetime, time

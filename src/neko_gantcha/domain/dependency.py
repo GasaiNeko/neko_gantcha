@@ -39,7 +39,7 @@ def reachable(start: int, dependencies: Iterable[Dependency]) -> set[int]:
 def creates_cycle(
     dependencies: Iterable[Dependency], predecessor_id: int, successor_id: int
 ) -> bool:
-    """関係 predecessor → successorを足すと循環するか。
+    """関係 predecessor → successor を足すと循環するか。
 
     Args:
         dependencies: いまある前後関係。
