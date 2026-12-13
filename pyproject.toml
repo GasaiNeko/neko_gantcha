@@ -5,22 +5,16 @@
     readme = "README.md"
     license = "MIT"
     license-files = ["LICENSE"]
-    authors = [{ name = "GasaiNeko" }]
     requires-python = ">=3.14"
     # アプリが使う Qt は QtCore / QtGui / QtWidgets だけなので、Essentials だけに依存する。
-    # Addons(GPL でしか使えないモジュールを含む)は入れない
+    # Addons(GPLでしか使えないモジュールを含む)は入れない
     dependencies = ["PySide6-Essentials>=6.11"]
 
 [project.gui-scripts]
     neko_gantcha = "neko_gantcha.__main__:main"
 
 [dependency-groups]
-    dev = [
-        "pyinstaller>=6.15",
-        "pytest>=8",
-        "ruff>=0.17",
-        "ty>=0.0.107",
-    ]
+    dev = ["pyinstaller>=6.15", "pytest>=8", "ruff>=0.17", "ty>=1.4"]
 
 [build-system]
     requires = ["uv_build>=0.13.8,<0.14.0"]
@@ -50,17 +44,8 @@
         "RUF105", # 抑制は `# noqa: <コード>` で書く決まりにしている
         "RUF201", # 設定ではルールを名前でなくコードで書く
     ]
-    allowed-confusables = [
-        "（",
-        "）",
-        "：",
-        "；",
-        "！",
-        "？",
-        "，",
-        "．",
-        "～",
-    ]
+    # 日本語の全角記号を誤検知させない
+    allowed-confusables = ["（", "）", "：", "；", "！", "？", "，", "．", "～"]
 
 [tool.ruff.lint.per-file-ignores]
     "tests/**/*.py" = [
@@ -105,6 +90,8 @@
 
 [tool.ty.analysis]
     respect-type-ignore-comments = false
+    strict-equality-semantics = true
+    strict-generic-narrowing = true
 
 [tool.ty.terminal]
     error-on-warning = true

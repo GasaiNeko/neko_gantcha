@@ -57,12 +57,12 @@ def test_daily_becomes_undone_after_reset(store: AppStore, clock: Clock) -> None
     store.tick()
     assert periods.count == 1  # 起動したままでもリセットを検知する
     assert ticks.count == 2
-    assert not visible_row(store, task.id).done
-    assert store.completion_count(task.id) == 0
+    assert not must(visible_row(store, task.saved_id)).done
+    assert store.completion_count(task.saved_id) == 0
 
     # 前の期間の達成記録は履歴として残る
     clock.now = dt("2026-11-17T04:00:00")
-    assert store.completion_count(task.id) == 1
+    assert store.completion_count(task.saved_id) == 1
 
 
 def test_weekly_and_monthly_reset(store: AppStore, clock: Clock) -> None:
