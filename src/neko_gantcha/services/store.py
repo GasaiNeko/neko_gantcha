@@ -42,6 +42,7 @@ from neko_gantcha.domain.gantt import (
     dragged_range,
 )
 from neko_gantcha.domain.models import (
+    Accent,
     Dependency,
     EventRelation,
     Freq,
@@ -74,6 +75,7 @@ VIEW_TODO = "todo"
 VIEW_CALENDAR = "calendar"
 VIEW_GANTT = "gantt"
 THEME_KEY = "theme"
+ACCENT_KEY = "accent"
 WEEK_START_KEY = "week_start"
 
 
@@ -177,6 +179,7 @@ class AppStore(QObject):  # noqa: PLR0904
     periods_changed = Signal()  # 日課・週課・月課のいずれかがリセットをまたいだ
     reveal_requested = Signal(str)  # 「○○で表示」: 指定のビューへ切り替える
     theme_changed = Signal(str)  # Theme の値。設定画面で配色を変えた
+    accent_changed = Signal(str)  # Accent の値。設定画面で強調の色を変えた
     week_start_changed = Signal()  # 設定画面で週の始まりを変えた
     read_only_changed = Signal()  # 読み取り専用になった、または編集していた人が閉じた
 
@@ -233,6 +236,29 @@ class AppStore(QObject):  # noqa: PLR0904
             return
         self._save_setting(THEME_KEY, theme.value)
         self.theme_changed.emit(theme.value)
+
+    def accent(self) -> Accent:
+        """保存されている強調の色を返す。
+
+        Returns:
+            強調の色。未設定や不明な値は山吹色。
+        """
+        try:
+            return Accent(self._setting(ACCENT_KEY) or Accent.AMBER)
+        except ValueError:
+            return Accent.AMBER
+
+    def set_accent(self, accent: Accent | str) -> None:
+        """強調の色を保存し、変わったら accent_changed を出す。
+
+        Args:
+            accent: 新しい強調の色。コンボボックスから来る素の str も受ける。
+        """
+        accent = Accent(accent)
+        if accent == self.accent():
+            return
+        self._save_setting(ACCENT_KEY, accent.value)
+        self.accent_changed.emit(accent.value)
 
     def week_start(self) -> WeekStart:
         """保存されている週の始まりを返す。

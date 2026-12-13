@@ -9,7 +9,7 @@ from conftest import Recorder
 
 from neko_gantcha.data import db
 from neko_gantcha.data.lock import DataLock, current_owner
-from neko_gantcha.domain.models import Theme
+from neko_gantcha.domain.models import Accent, Theme
 from neko_gantcha.services.sharing import LockKeeper
 from neko_gantcha.services.store import AppStore, ItemKind, ItemRef, ReadOnlyError
 
@@ -82,6 +82,9 @@ def test_settings_change_only_for_this_session(reader: AppStore, writer: AppStor
     reader.set_theme(Theme.DARK)
     assert reader.theme() == Theme.DARK
     assert writer.theme() == Theme.SYSTEM  # DB には書かない
+    reader.set_accent(Accent.PURPLE)
+    assert reader.accent() == Accent.PURPLE
+    assert writer.accent() == Accent.AMBER
 
 
 def test_read_only_skips_auto_backup(reader: AppStore, tmp_path: Path) -> None:

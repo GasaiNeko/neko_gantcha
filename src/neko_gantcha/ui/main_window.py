@@ -74,7 +74,9 @@ class MainWindow(QMainWindow):
             VIEW_GANTT: self.gantt_view,
         }
         store.reveal_requested.connect(self._show_view)
-        store.theme_changed.connect(apply_theme)
+        store.theme_changed.connect(self._apply_theme)
+        # 強調の色はライト・ダークを変えないので、ここで描き直しを予約する
+        store.accent_changed.connect(self._on_color_scheme_changed)
         # 設定画面での切り替えも、Windows 側の切り替えも、ここで受けて描き直す
         QApplication.styleHints().colorSchemeChanged.connect(self._on_color_scheme_changed)
         self._restyle_pending = False
@@ -258,6 +260,10 @@ class MainWindow(QMainWindow):
 
     # --- 配色 ---
 
+    def _apply_theme(self) -> None:
+        """設定画面で変えたライト・ダークを、今の強調の色とあわせてあてる。"""
+        apply_theme(self._store.theme(), self._store.accent())
+
     def _on_color_scheme_changed(self) -> None:
         """配色が変わったら、描き直しを1回にまとめて予約する。"""
         if self._restyle_pending:
@@ -268,7 +274,7 @@ class MainWindow(QMainWindow):
     def _restyle(self) -> None:
         """配色が変わったあと、スタイルシートとパレットから作った色を作り直す。"""
         self._restyle_pending = False
-        apply_palette()
+        apply_palette(self._store.accent())
         app = QApplication.instance()
         if isinstance(app, QApplication):
             reload_stylesheet(app)

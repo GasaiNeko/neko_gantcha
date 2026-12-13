@@ -31,8 +31,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from neko_gantcha.domain.models import Category, Theme, WeekStart
-from neko_gantcha.ui.theme import THEME_LABELS
+from neko_gantcha.domain.models import Accent, Category, Theme, WeekStart
+from neko_gantcha.ui.theme import ACCENT_LABELS, ACCENTS, THEME_LABELS
 from neko_gantcha.ui.widgets import color_icon
 
 if TYPE_CHECKING:
@@ -185,10 +185,30 @@ class SettingsDialog(QDialog):
         row.addSpacing(16)
         row.addWidget(QLabel("週の始まり"))
         row.addWidget(self._week_start)
+        row.addSpacing(16)
+        row.addWidget(QLabel("強調の色"))
+        row.addWidget(self._build_accent_combo())
         row.addStretch(1)
         self._theme.activated.connect(self._change_theme)
         self._week_start.activated.connect(self._change_week_start)
         return row
+
+    def _build_accent_combo(self) -> QComboBox:
+        """強調の色の選択欄を作る。
+
+        Returns:
+            色の見本つきの選択欄。
+        """
+        self._accent = QComboBox()
+        self._accent.setToolTip("選択中の項目、今日の印、進み具合の帯などに使う色")
+        for accent, label in ACCENT_LABELS.items():
+            self._accent.addItem(color_icon(ACCENTS[accent].accent), label, accent.value)
+        self._accent.setCurrentIndex(self._accent.findData(self._store.accent().value))
+        self._accent.activated.connect(self._change_accent)
+        return self._accent
+
+    def _change_accent(self) -> None:
+        self._store.set_accent(Accent(self._accent.currentData()))
 
     def _change_theme(self) -> None:
         self._store.set_theme(Theme(self._theme.currentData()))
