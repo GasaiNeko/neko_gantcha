@@ -385,7 +385,7 @@ class AppStore(QObject):  # noqa: PLR0904
         """分類を並び順に返す。
 
         Args:
-            include_archived: 保管した分類も含めるか。
+            include_archived: アーカイブした分類も含めるか。
 
         Returns:
             分類の一覧。
@@ -433,7 +433,7 @@ class AppStore(QObject):  # noqa: PLR0904
     def projects(self) -> list[Project]:
         """左ペインに出すプロジェクトを返す(分類の絞り込みが効く)。
 
-        進行中のものだけ。完了したものは show_done のときだけ含める。保管したものは出さない。
+        進行中のものだけ。完了したものは show_done のときだけ含める。アーカイブしたものは出さない。
 
         Returns:
             目標日の近い順のプロジェクト(目標日のないものは最後)。
@@ -887,7 +887,7 @@ class AppStore(QObject):  # noqa: PLR0904
             ref: 調べる項目。
 
         Returns:
-            イベント、保管していないプロジェクト、日付のある単発タスクなら True。
+            イベント、アーカイブしていないプロジェクト、日付のある単発タスクなら True。
         """
         if ref is None:
             return False
@@ -913,7 +913,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self.reveal_requested.emit(view)
 
     def _categories_by_id(self) -> dict[int, Category]:
-        """保管したものも含めて、分類を id で引けるようにする。
+        """アーカイブしたものも含めて、分類を id で引けるようにする。
 
         Returns:
             分類 id → 分類。
@@ -1632,7 +1632,7 @@ class AppStore(QObject):  # noqa: PLR0904
 
     @_writes
     def delete_category(self, category_id: int) -> None:
-        """使われていない分類を削除する。隠したいときは保管する。
+        """使われていない分類を削除する。隠したいときはアーカイブにする。
 
         Args:
             category_id: 分類の id。

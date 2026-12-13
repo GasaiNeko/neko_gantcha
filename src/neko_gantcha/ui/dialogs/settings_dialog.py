@@ -1,4 +1,4 @@
-"""設定画面。配色と、分類の追加・名前・色・リセット時刻・並び順・アーカイブ・削除。
+"""設定画面。配色・強調の色・週の始まりと、分類の追加・名前・色・リセット時刻・並び順・アーカイブ・削除。
 
 入力を確定した時点で保存する(保存ボタンは置かない)。
 """
@@ -44,7 +44,7 @@ WEEK_START_LABELS = {WeekStart.MONDAY: "月曜", WeekStart.SUNDAY: "日曜"}
 
 
 class SettingsDialog(QDialog):
-    """設定画面。配色、週の始まり、分類を編集する。
+    """設定画面。配色、強調の色、週の始まり、分類を編集する。
 
     Args:
         store: データ操作の窓口。
@@ -165,7 +165,7 @@ class SettingsDialog(QDialog):
         return self._form
 
     def _build_app_row(self) -> QHBoxLayout:
-        """アプリ全体の設定(配色と週の始まり)の選択欄を作る。
+        """アプリ全体の設定(配色、週の始まり、強調の色)の選択欄を作る。
 
         Returns:
             選択欄を並べたレイアウト。

@@ -50,8 +50,8 @@ class Tones:
         text: 文字。
         muted: 薄い文字(入力欄の案内、使えない項目)。
         line: 枠と罫線。
-        accent: 選択とアクセントの色。
-        on_accent: アクセントの上の文字。
+        accent: 選択などに使う強調の色。
+        on_accent: 強調の色の上の文字。
         link: リンクの文字。
     """
 
