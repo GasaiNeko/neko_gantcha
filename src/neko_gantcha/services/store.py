@@ -4,14 +4,15 @@
 選択状態と絞り込みもここで持ち、3ビューと詳細パネルで共有する。
 """
 
+import functools
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from enum import StrEnum
-from typing import TYPE_CHECKING, TypedDict, Unpack
+from typing import TYPE_CHECKING, Concatenate, TypedDict, Unpack
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from neko_gantcha.data import backup, transfer
+from neko_gantcha.data import backup, db, transfer
 from neko_gantcha.data.repositories import (
     CategoryRepository,
     CompletionRepository,
@@ -74,6 +75,29 @@ VIEW_CALENDAR = "calendar"
 VIEW_GANTT = "gantt"
 THEME_KEY = "theme"
 WEEK_START_KEY = "week_start"
+
+
+class ReadOnlyError(RuntimeError):
+    """読み取り専用で開いているときに、データを変えようとした。"""
+
+
+def _writes[**P, R](
+    method: Callable[Concatenate[AppStore, P], R],
+) -> Callable[Concatenate[AppStore, P], R]:
+    """データを変えるメソッドに付ける。読み取り専用のときは呼ばずに ReadOnlyError を出す。
+
+    Returns:
+        読み取り専用かを確かめてから method を呼ぶメソッド。
+    """
+
+    @functools.wraps(method)
+    def wrapper(store: AppStore, /, *args: P.args, **kwargs: P.kwargs) -> R:
+        if store.read_only:
+            msg = "読み取り専用で開いているため、変更できません。"
+            raise ReadOnlyError(msg)
+        return method(store, *args, **kwargs)
+
+    return wrapper
 
 
 class ItemKind(StrEnum):
@@ -154,6 +178,7 @@ class AppStore(QObject):  # noqa: PLR0904
     reveal_requested = Signal(str)  # 「○○で表示」: 指定のビューへ切り替える
     theme_changed = Signal(str)  # Theme の値。設定画面で配色を変えた
     week_start_changed = Signal()  # 設定画面で週の始まりを変えた
+    read_only_changed = Signal()  # 読み取り専用になった、または編集していた人が閉じた
 
     def __init__(
         self,
@@ -177,6 +202,12 @@ class AppStore(QObject):  # noqa: PLR0904
         self._filter = Filter()
         self._timer: QTimer | None = None
         self._period_signature = self._current_period_signature()
+        self._read_only = False
+        self._editor = ""  # 読み取り専用のとき、編集している人
+        self._editor_left = False
+        # 読み取り専用のときの配色などの設定。DB に書けないので、開いている間だけ持つ
+        self._session_settings: dict[str, str] = {}
+        self._data_version = db.data_version(conn)
 
     # --- アプリの設定 ---
 
@@ -187,7 +218,7 @@ class AppStore(QObject):  # noqa: PLR0904
             配色。未設定や不明な値は「Windows に合わせる」。
         """
         try:
-            return Theme(self._settings.get(THEME_KEY) or Theme.SYSTEM)
+            return Theme(self._setting(THEME_KEY) or Theme.SYSTEM)
         except ValueError:
             return Theme.SYSTEM
 
@@ -200,7 +231,7 @@ class AppStore(QObject):  # noqa: PLR0904
         theme = Theme(theme)
         if theme == self.theme():
             return
-        self._settings.set(THEME_KEY, theme.value)
+        self._save_setting(THEME_KEY, theme.value)
         self.theme_changed.emit(theme.value)
 
     def week_start(self) -> WeekStart:
@@ -210,7 +241,7 @@ class AppStore(QObject):  # noqa: PLR0904
             週の始まり。未設定や不明な値は月曜。
         """
         try:
-            return WeekStart(self._settings.get(WEEK_START_KEY) or WeekStart.MONDAY)
+            return WeekStart(self._setting(WEEK_START_KEY) or WeekStart.MONDAY)
         except ValueError:
             return WeekStart.MONDAY
 
@@ -223,7 +254,7 @@ class AppStore(QObject):  # noqa: PLR0904
         week_start = WeekStart(week_start)
         if week_start == self.week_start():
             return
-        self._settings.set(WEEK_START_KEY, week_start.value)
+        self._save_setting(WEEK_START_KEY, week_start.value)
         self.week_start_changed.emit()
 
     # --- 時刻とリセット検知 ---
@@ -689,6 +720,7 @@ class AppStore(QObject):  # noqa: PLR0904
             ),
         )
 
+    @_writes
     def add_dependency(self, predecessor_id: int, successor_id: int) -> Dependency:
         """「predecessor を終えてから successor に取りかかる」関係を加える。
 
@@ -721,6 +753,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self.tasks_changed.emit()
         return dependency
 
+    @_writes
     def remove_dependency(self, predecessor_id: int, successor_id: int) -> None:
         """前後関係を外す。
 
@@ -731,6 +764,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self._dependencies.delete(Dependency(predecessor_id, successor_id))
         self.tasks_changed.emit()
 
+    @_writes
     def apply_gantt_drag(self, row: GanttRow, mode: DragMode, days: int) -> bool:
         """ガントで帯をドラッグした結果を保存する。日数単位で動かし、時刻は保つ。
 
@@ -877,6 +911,7 @@ class AppStore(QObject):  # noqa: PLR0904
 
     # --- タスクの操作 ---
 
+    @_writes
     def add_task(
         self,
         title: str,
@@ -914,6 +949,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self.tasks_changed.emit()
         return task
 
+    @_writes
     def add_subtask(self, parent_task_id: int, title: str) -> Task:
         """サブタスクを追加する。分類とプロジェクトは親に合わせ、親の子の最後に並べる。
 
@@ -943,6 +979,7 @@ class AppStore(QObject):  # noqa: PLR0904
             sort_order=max((t.sort_order for t in siblings), default=-1) + 1,
         )
 
+    @_writes
     def update_task(self, task: Task, *, freq: Freq | _Unset | None = UNSET) -> Task:
         """タスクを保存する。完了日時、回数管理、イベントとの関係はここで整える。
 
@@ -995,6 +1032,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self.tasks_changed.emit()
         return task
 
+    @_writes
     def set_task_done(self, task_id: int, *, done: bool) -> None:
         """タスクを完了または未完了にする。繰り返しタスクは今の期間の達成回数を変える。
 
@@ -1015,6 +1053,7 @@ class AppStore(QObject):  # noqa: PLR0904
             task.progress_current = task.progress_target
         self.update_task(task)
 
+    @_writes
     def adjust_progress(self, task_id: int, delta: int) -> None:
         """回数つきタスクの進捗を増減する。目標に届いたら完了になる。
 
@@ -1032,6 +1071,7 @@ class AppStore(QObject):  # noqa: PLR0904
         task.progress_current = max(0, min(task.progress_target, current))
         self.update_task(task)
 
+    @_writes
     def delete_task(self, task_id: int) -> None:
         """タスクを削除する。孫以下も含めたサブタスクも一緒に消える。
 
@@ -1099,6 +1139,7 @@ class AppStore(QObject):  # noqa: PLR0904
         completion = self._completions.get(task_id, period.key)
         return completion.count if completion else 0
 
+    @_writes
     def set_completion_count(self, task_id: int, count: int) -> None:
         """繰り返しタスクの、現在の期間の達成回数を設定する。0〜目標に収める。
 
@@ -1153,6 +1194,7 @@ class AppStore(QObject):  # noqa: PLR0904
         """
         return self._tasks.list_all(event_id=event_id)
 
+    @_writes
     def save_event(self, event: Event) -> Event:
         """イベントを追加または更新する。
 
@@ -1180,6 +1222,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self.tasks_changed.emit()  # 配下タスクの実効日程が変わる
         return event
 
+    @_writes
     def delete_event(self, event_id: int, *, delete_tasks: bool = False) -> None:
         """イベントを削除する。
 
@@ -1198,6 +1241,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self.events_changed.emit()
         self.tasks_changed.emit()
 
+    @_writes
     def duplicate_event(
         self, event_id: int, *, name: str, start_at: datetime, end_at: datetime
     ) -> Event:
@@ -1337,6 +1381,7 @@ class AppStore(QObject):  # noqa: PLR0904
         """
         return self._templates.get_by_name(name.strip())
 
+    @_writes
     def save_template_from_event(
         self, event_id: int, name: str, *, replace: bool = False
     ) -> EventTemplate:
@@ -1385,6 +1430,7 @@ class AppStore(QObject):  # noqa: PLR0904
         """
         return self._templates.dependencies(template_id)
 
+    @_writes
     def rename_template(self, template_id: int, name: str) -> EventTemplate:
         """テンプレートの名前を変える。
 
@@ -1416,6 +1462,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self.templates_changed.emit()
         return template
 
+    @_writes
     def delete_template(self, template_id: int) -> None:
         """テンプレートを削除する。
 
@@ -1425,6 +1472,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self._templates.delete(template_id)
         self.templates_changed.emit()
 
+    @_writes
     def create_event_from_template(
         self, template_id: int, *, name: str, start_at: datetime, end_at: datetime
     ) -> Event:
@@ -1472,6 +1520,7 @@ class AppStore(QObject):  # noqa: PLR0904
 
     # --- プロジェクトの操作 ---
 
+    @_writes
     def save_project(self, project: Project) -> Project:
         """プロジェクトを追加または更新する。分類を変えると配下タスクの分類も合わせる。
 
@@ -1506,6 +1555,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self.tasks_changed.emit()  # 完了率や表示名が変わる
         return project
 
+    @_writes
     def delete_project(self, project_id: int) -> None:
         """プロジェクトを削除する。タスクは残し、所属だけを外す。
 
@@ -1533,6 +1583,7 @@ class AppStore(QObject):  # noqa: PLR0904
         """
         return self._categories.usage(category_id)
 
+    @_writes
     def save_category(self, category: Category) -> Category:
         """分類を追加または更新する。
 
@@ -1564,6 +1615,7 @@ class AppStore(QObject):  # noqa: PLR0904
         self._after_categories_changed()
         return category
 
+    @_writes
     def delete_category(self, category_id: int) -> None:
         """使われていない分類を削除する。隠したいときは保管する。
 
@@ -1581,6 +1633,7 @@ class AppStore(QObject):  # noqa: PLR0904
             self.set_filter(category_id=None)
         self._after_categories_changed()
 
+    @_writes
     def move_category(self, category_id: int, offset: int) -> None:
         """分類の並び順を動かす。
 
@@ -1610,6 +1663,86 @@ class AppStore(QObject):  # noqa: PLR0904
         self.tasks_changed.emit()
         self.periods_changed.emit()
 
+    # --- 共有フォルダでの読み取り専用 ---
+
+    @property
+    def read_only(self) -> bool:
+        """読み取り専用で開いているか。"""
+        return self._read_only
+
+    @property
+    def editor(self) -> str:
+        """読み取り専用のとき、編集している人の名前。"""
+        return self._editor
+
+    @property
+    def editor_left(self) -> bool:
+        """読み取り専用のとき、編集していた人がアプリを閉じたか。"""
+        return self._editor_left
+
+    def enter_read_only(self, editor: str) -> None:
+        """読み取り専用にし、read_only_changed を出す。
+
+        Args:
+            editor: 編集している人の名前。
+        """
+        self._read_only = True
+        self._editor = editor
+        self._editor_left = False
+        db.set_query_only(self._conn)
+        self.read_only_changed.emit()
+
+    def mark_editor_left(self) -> None:
+        """編集していた人が閉じたことを記録し、read_only_changed を出す。"""
+        if self._read_only and not self._editor_left:
+            self._editor_left = True
+            self.read_only_changed.emit()
+
+    def check_external_changes(self) -> bool:
+        """ほかの人が DB を変えていたら、選択と絞り込みを保ったまま全ビューを描き直させる。
+
+        Returns:
+            変わっていたら True。
+        """
+        version = db.data_version(self._conn)
+        if version == self._data_version:
+            return False
+        self._data_version = version
+        if self._selected is not None and not self._exists(self._selected):
+            self.select(None)
+        self._period_signature = self._current_period_signature()
+        self.categories_changed.emit()
+        self.events_changed.emit()
+        self.projects_changed.emit()
+        self.tasks_changed.emit()
+        self.templates_changed.emit()
+        self.periods_changed.emit()
+        return True
+
+    def _exists(self, ref: ItemRef) -> bool:
+        if ref.kind is ItemKind.TASK:
+            return self.task(ref.id) is not None
+        if ref.kind is ItemKind.EVENT:
+            return self.get_event(ref.id) is not None
+        return self.project(ref.id) is not None
+
+    def _setting(self, key: str) -> str | None:
+        """設定を読む。読み取り専用のときに変えた設定があれば、それを返す。
+
+        Returns:
+            設定の値。未設定なら None。
+        """
+        if key in self._session_settings:
+            return self._session_settings[key]
+        return self._settings.get(key)
+
+    def _save_setting(self, key: str, value: str) -> None:
+        """設定を保存する。読み取り専用のときは、開いている間だけ持つ。"""
+        if self._read_only:
+            self._session_settings[key] = value
+        else:
+            self._settings.set(key, value)
+
     # --- バックアップとエクスポート ---
 
     def backup_now(self, folder: Path, *, label: str = "manual") -> Path:
@@ -1631,8 +1764,10 @@ class AppStore(QObject):  # noqa: PLR0904
             folder: バックアップのフォルダ。
 
         Returns:
-            とったファイルのパス。その日の分がすでにあれば None。
+            とったファイルのパス。その日の分がすでにあるか、読み取り専用なら None。
         """
+        if self._read_only:
+            return None  # バックアップは編集している人のアプリがとる
         return backup.auto_backup(self._conn, folder, self.now())
 
     def export_json(self, path: Path) -> None:
@@ -1643,6 +1778,7 @@ class AppStore(QObject):  # noqa: PLR0904
         """
         transfer.write_export(self._conn, path, self.now())
 
+    @_writes
     def import_json(self, path: Path, backup_folder: Path) -> dict[str, int]:
         """JSON の内容で今のデータを置き換える。先に今のデータをバックアップする。
 

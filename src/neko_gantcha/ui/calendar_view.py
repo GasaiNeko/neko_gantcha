@@ -655,7 +655,7 @@ class CalendarView(QWidget):
         """日付ならその日の 23:59、日時ならその時刻を期限にしてタスクを追加する。"""
         store = self._store
         categories = store.categories()
-        if not categories:
+        if not categories or store.read_only:
             return
         filtered = store.filter.category_id
         category_id = filtered if filtered is not None else categories[0].saved_id
@@ -697,6 +697,7 @@ class CalendarView(QWidget):
         menu = QMenu(self)
         actions = self._reveal_actions(menu, ref)
         add_task = menu.addAction("この日が期限のタスクを追加…")
+        add_task.setEnabled(not self._store.read_only)
         actions[add_task] = lambda: self._add_task_on(self._selected_day)
         _run_menu(menu, actions, global_pos)
 

@@ -54,9 +54,12 @@ class SettingsDialog(QDialog):
     def __init__(self, store: AppStore, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._store = store
+        self._editable = not store.read_only
         self._category: Category | None = None
         self._loading = False
-        self.setWindowTitle("設定")
+        self.setWindowTitle(
+            "設定" if self._editable else "設定(読み取り専用のため、分類は変更できません)"
+        )
         self.setMinimumSize(560, 380)
 
         body = QHBoxLayout()
@@ -106,6 +109,8 @@ class SettingsDialog(QDialog):
         up.clicked.connect(lambda: self._move(-1))
         down.clicked.connect(lambda: self._move(+1))
         self._delete.clicked.connect(self._remove)
+        for button in (add, up, down):
+            button.setEnabled(self._editable)
         return left
 
     def _build_form(self) -> QWidget:
@@ -229,7 +234,7 @@ class SettingsDialog(QDialog):
     def _show(self, category_id: int) -> None:
         category = self._store.category(category_id)
         self._category = category
-        self._form.setEnabled(category is not None)
+        self._form.setEnabled(category is not None and self._editable)
         if category is None:
             return
         self._loading = True
@@ -242,7 +247,7 @@ class SettingsDialog(QDialog):
         self._archived.setChecked(category.archived)
         usage = self._store.category_usage(category.saved_id)
         self._usage.setText(f"この分類のイベント・プロジェクト・タスク・テンプレート: {usage} 件")
-        self._delete.setEnabled(usage == 0)
+        self._delete.setEnabled(usage == 0 and self._editable)
         self._delete.setToolTip(
             "" if usage == 0 else "使用中の分類は削除できません。隠すときはアーカイブにします。"
         )

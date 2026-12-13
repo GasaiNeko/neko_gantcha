@@ -116,6 +116,62 @@ def migrate(conn: sqlite3.Connection, migrations_dir: Path | None = None) -> int
     return current
 
 
+def open_read_only(path: Path, migrations_dir: Path | None = None) -> sqlite3.Connection:
+    """ほかの人が編集中の DB を、読み取り専用で開く。マイグレーションはしない。
+
+    `PRAGMA query_only` で書き込みを止める。共有フォルダの上でも使えるよう、URI での
+    読み取り専用の指定(UNC パスを扱えない)は使わない。
+
+    Args:
+        path: DB ファイルのパス。
+        migrations_dir: マイグレーションのフォルダ。None なら同梱のもの。
+
+    Returns:
+        開いた接続。
+
+    Raises:
+        MigrationError: DB がない場合や、スキーマのバージョンがこのアプリと違う場合。
+    """
+    if not path.is_file():
+        msg = f"データベースがまだありません：{path}"
+        raise MigrationError(msg)
+    files = _migration_files(migrations_dir or default_migrations_dir())
+    latest = files[-1][0] if files else 0
+    conn = connect(path)
+    current = schema_version(conn)
+    if current != latest:
+        conn.close()
+        msg = (
+            f"編集中の人のアプリと、このアプリのバージョンが違います"
+            f"(データベース {current}、このアプリ {latest})。"
+            "同じバージョンのアプリで開いてください。"
+        )
+        raise MigrationError(msg)
+    set_query_only(conn)
+    return conn
+
+
+def set_query_only(conn: sqlite3.Connection) -> None:
+    """接続での書き込みを止める。
+
+    Args:
+        conn: DB の接続。
+    """
+    conn.execute("PRAGMA query_only = ON")
+
+
+def data_version(conn: sqlite3.Connection) -> int:
+    """ほかの接続が DB を変えるたびに変わる番号を返す。
+
+    Args:
+        conn: DB の接続。
+
+    Returns:
+        PRAGMA data_version の値。
+    """
+    return int(conn.execute("PRAGMA data_version").fetchone()[0])
+
+
 def open_database(path: Path | str, migrations_dir: Path | None = None) -> sqlite3.Connection:
     """接続を開き、最新のスキーマまでマイグレーションする。
 

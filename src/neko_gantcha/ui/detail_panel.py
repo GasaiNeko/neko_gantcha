@@ -35,6 +35,7 @@ from neko_gantcha.ui.dialogs.dependency_dialog import add_dependency_interactive
 from neko_gantcha.ui.dialogs.event_dialog import confirm_delete_event, duplicate_event, edit_event
 from neko_gantcha.ui.dialogs.project_dialog import confirm_delete_project, edit_project
 from neko_gantcha.ui.dialogs.template_dialog import save_as_template
+from neko_gantcha.ui.read_only import EditGuard
 from neko_gantcha.ui.todo_view import confirm_delete_task
 from neko_gantcha.ui.widgets import (
     NoteEdit,
@@ -174,6 +175,7 @@ class DetailPanel(QWidget):
         self._project: Project | None = None
         self._has_children = False
         self._loading = False
+        self._guard = EditGuard(store, self)
 
         placeholder = QLabel("タスクやイベントを選択すると、ここに詳細が表示されます。")
         placeholder.setObjectName("placeholder")
@@ -197,6 +199,7 @@ class DetailPanel(QWidget):
         store.projects_changed.connect(self._refresh)
         store.periods_changed.connect(self._refresh)
         store.categories_changed.connect(self._reload_categories)
+        store.read_only_changed.connect(self._refresh)
         self._reload_categories()
 
     # --- タスクのページ ---
@@ -247,6 +250,8 @@ class DetailPanel(QWidget):
         self._progress_target.valueChanged.connect(self._commit)
         self._note.editing_finished.connect(self._commit)
         delete_button.clicked.connect(self._delete_task)
+        self._guard.add(delete_button)
+        self._guard.add_text(self._title, self._note)
         self._parent_button.clicked.connect(self._open_parent)
         return page
 
@@ -334,6 +339,7 @@ class DetailPanel(QWidget):
         self._subtask_list.itemChanged.connect(self._on_subtask_checked)
         self._subtask_list.itemDoubleClicked.connect(self._open_list_task)
         self._subtask_input.returnPressed.connect(self._add_subtask)
+        self._guard.add(self._subtask_input)
         return self._subtask_box
 
     def _build_dependency_box(self) -> QWidget:
@@ -362,9 +368,12 @@ class DetailPanel(QWidget):
         add_before.clicked.connect(lambda: self._add_dependency(as_predecessor=True))
         add_after.clicked.connect(lambda: self._add_dependency(as_predecessor=False))
         self._dep_remove.clicked.connect(self._remove_dependency)
+        self._guard.add(add_before, add_after)
         self._dep_list.itemDoubleClicked.connect(self._open_list_task)
         self._dep_list.currentItemChanged.connect(
-            lambda current: self._dep_remove.setEnabled(current is not None)
+            lambda current: self._dep_remove.setEnabled(
+                current is not None and self._guard.editable
+            )
         )
         return self._dep_box
 
@@ -417,11 +426,10 @@ class DetailPanel(QWidget):
                 title = f"{title}({stats.done}/{stats.total})"
             item = QListWidgetItem(title)
             item.setData(_ROLE_ID, child.id)
-            item.setFlags(
-                Qt.ItemFlag.ItemIsEnabled
-                | Qt.ItemFlag.ItemIsSelectable
-                | Qt.ItemFlag.ItemIsUserCheckable
-            )
+            flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
+            if self._guard.editable:
+                flags |= Qt.ItemFlag.ItemIsUserCheckable
+            item.setFlags(flags)
             done = child.status is TaskStatus.DONE
             item.setCheckState(Qt.CheckState.Checked if done else Qt.CheckState.Unchecked)
             if done:
@@ -551,6 +559,24 @@ class DetailPanel(QWidget):
         self._progress_current.setEnabled(self._has_progress.isChecked())
         self._progress_target.setEnabled(self._has_progress.isChecked())
         self._has_progress.setText("期間ごとの回数" if recurring else "回数で管理")
+        if not self._guard.editable:
+            for widget in (
+                self._category,
+                self._freq_combo,
+                self._event_combo,
+                self._relation,
+                self._project_combo,
+                self._status,
+                self._priority,
+                self._has_start,
+                self._start,
+                self._has_due,
+                self._due,
+                self._has_progress,
+                self._progress_current,
+                self._progress_target,
+            ):
+                widget.setEnabled(False)
 
     def _on_choice(self) -> None:
         """選択肢を変えたら、入力欄の有効・無効を合わせて保存する。"""
@@ -562,7 +588,7 @@ class DetailPanel(QWidget):
     def _commit(self) -> None:
         """入力内容でタスクを保存する。変わっていなければ何もしない。"""
         task = self._task
-        if self._loading or task is None:
+        if self._loading or task is None or not self._guard.editable:
             return
         freq_value = self._freq_combo.currentData()
         freq = Freq(freq_value) if freq_value else None
@@ -677,6 +703,7 @@ class DetailPanel(QWidget):
         duplicate_button.clicked.connect(self._duplicate_event)
         template_button.clicked.connect(self._save_template)
         delete_button.clicked.connect(self._delete_event)
+        self._guard.add(edit_button, duplicate_button, template_button, delete_button)
         return _button_row(edit_button, duplicate_button, template_button, delete_button)
 
     def _build_event_task_input(self) -> QHBoxLayout:
@@ -695,6 +722,7 @@ class DetailPanel(QWidget):
         add_row.addWidget(self._event_task_title, 1)
         add_row.addWidget(self._event_task_kind)
         self._event_task_title.returnPressed.connect(self._add_event_task)
+        self._guard.add(self._event_task_title, self._event_task_kind)
         return add_row
 
     def _show_event(self, event: Event) -> None:
@@ -813,6 +841,7 @@ class DetailPanel(QWidget):
         delete_button.clicked.connect(self._delete_project)
         self._project_tasks.itemClicked.connect(self._open_list_task)
         self._project_task_title.returnPressed.connect(self._add_project_task)
+        self._guard.add(edit_button, delete_button, self._project_task_title)
         return page
 
     def _show_project(self, project: Project) -> None:
