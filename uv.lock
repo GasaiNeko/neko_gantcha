@@ -65,7 +65,7 @@ dev = [
     { name = "pyinstaller", specifier = ">=6.15" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.17" },
-    { name = "ty", specifier = ">=0.0.107" },
+    { name = "ty", specifier = ">=1.4" },
 ]
 
 [[package]]
