@@ -31,6 +31,8 @@ from neko_gantcha.services.store import VIEW_GANTT, VIEW_TODO, ItemKind, ItemRef
 from neko_gantcha.ui.calendar_canvas import (
     COLOR_DONE,
     COLOR_MUTED,
+    GRID_LINE,
+    ROUND,
     WEEKDAYS,
     CalendarCanvas,
     CanvasState,
@@ -177,7 +179,7 @@ class MonthGrid(CalendarCanvas):
 
         # 罫線
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-        painter.setPen(QPen(style.mix(0.18), 1))
+        painter.setPen(QPen(style.mix(GRID_LINE), 1))
         for x in xs[1:-1]:
             painter.drawLine(x, _HEADER_H, x, height)
         for y in ys[:-1]:
@@ -188,8 +190,9 @@ class MonthGrid(CalendarCanvas):
         # 選択中の日
         for rect, day in self._day_hits:
             if day == state.selected_day:
+                painter.setRenderHint(QPainter.RenderHint.Antialiasing)
                 painter.setPen(QPen(style.highlight, 2))
-                painter.drawRect(rect.adjusted(1, 1, -1, -1))
+                painter.drawRoundedRect(rect.adjusted(2, 2, -2, -2), ROUND, ROUND)
         painter.end()
 
     def _draw_week(self, painter: QPainter, style: PaintStyle, week: _WeekRow) -> None:
@@ -652,7 +655,7 @@ class CalendarView(QWidget):
         """日付ならその日の 23:59、日時ならその時刻を期限にしてタスクを追加する。"""
         store = self._store
         categories = store.categories()
-        if not categories:
+        if not categories or store.read_only:
             return
         filtered = store.filter.category_id
         category_id = filtered if filtered is not None else categories[0].saved_id
@@ -694,6 +697,7 @@ class CalendarView(QWidget):
         menu = QMenu(self)
         actions = self._reveal_actions(menu, ref)
         add_task = menu.addAction("この日が期限のタスクを追加…")
+        add_task.setEnabled(not self._store.read_only)
         actions[add_task] = lambda: self._add_task_on(self._selected_day)
         _run_menu(menu, actions, global_pos)
 

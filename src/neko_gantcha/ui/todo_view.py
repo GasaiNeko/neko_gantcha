@@ -30,6 +30,7 @@ from neko_gantcha.domain.models import TaskStatus
 from neko_gantcha.domain.todo import Section, format_row_remaining
 from neko_gantcha.services.store import VIEW_CALENDAR, VIEW_GANTT, ItemKind, ItemRef
 from neko_gantcha.ui.dialogs.dependency_dialog import add_dependency_interactive
+from neko_gantcha.ui.read_only import EditGuard
 from neko_gantcha.ui.widgets import color_icon, format_datetime, mix_colors
 
 if TYPE_CHECKING:
@@ -183,6 +184,7 @@ class TodoView(QWidget):
     def __init__(self, store: AppStore, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._store = store
+        self._guard = EditGuard(store, self)
         self._building = False
         self._rebuild_pending = False
         self._rows: dict[int, TodoRow] = {}
@@ -202,6 +204,7 @@ class TodoView(QWidget):
         store.filter_changed.connect(self._schedule_rebuild)
         store.minute_ticked.connect(self._schedule_rebuild)
         store.periods_changed.connect(self._schedule_rebuild)
+        store.read_only_changed.connect(self._schedule_rebuild)
         store.categories_changed.connect(self._on_categories_changed)
         store.filter_changed.connect(self._sync_category_combo)
         store.selection_changed.connect(self._on_selection_changed)
@@ -225,6 +228,7 @@ class TodoView(QWidget):
         add_row.addWidget(self._title_edit, 1)
         add_row.addWidget(add_button)
         add_button.clicked.connect(self._add_from_input)
+        self._guard.add(self._category_combo, self._title_edit, add_button)
         self._title_edit.returnPressed.connect(self._add_from_input)
         return add_row
 
@@ -386,11 +390,10 @@ class TodoView(QWidget):
         done = row.done
         item = QTreeWidgetItem(parent)
         item.setData(_COL_TITLE, _ROLE_TASK_ID, task.id)
-        item.setFlags(
-            Qt.ItemFlag.ItemIsEnabled
-            | Qt.ItemFlag.ItemIsSelectable
-            | Qt.ItemFlag.ItemIsUserCheckable
-        )
+        flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
+        if self._guard.editable:
+            flags |= Qt.ItemFlag.ItemIsUserCheckable
+        item.setFlags(flags)
         item.setCheckState(_COL_TITLE, Qt.CheckState.Checked if done else Qt.CheckState.Unchecked)
         item.setText(_COL_TITLE, _title_text(row, ctx.subtasks))
         if not done:
@@ -437,6 +440,8 @@ class TodoView(QWidget):
         layout.addWidget(minus)
         layout.addWidget(bar, 1)
         layout.addWidget(plus)
+        minus.setEnabled(self._guard.editable)
+        plus.setEnabled(self._guard.editable)
         task_id = row.task.saved_id
         minus.clicked.connect(lambda: self._store.adjust_progress(task_id, -1))
         plus.clicked.connect(lambda: self._store.adjust_progress(task_id, +1))
@@ -531,14 +536,16 @@ class TodoView(QWidget):
         ref = ItemRef(ItemKind.TASK, task_id)
         done = row.done
         menu = QMenu(self)
+        toggle = menu.addAction("未完了に戻す" if done else "完了にする")
         actions: dict[QAction, Callable[[], object]] = {
-            menu.addAction("未完了に戻す" if done else "完了にする"): lambda: store.set_task_done(
-                task_id, done=not done
-            ),
+            toggle: lambda: store.set_task_done(task_id, done=not done),
             menu.addAction("カレンダーで表示"): lambda: store.reveal(ref, VIEW_CALENDAR),
         }
+        views = set(actions) - {toggle}
         if store.shown_in_gantt(ref):
-            actions[menu.addAction("ガントで表示")] = lambda: store.reveal(ref, VIEW_GANTT)
+            gantt = menu.addAction("ガントで表示")
+            actions[gantt] = lambda: store.reveal(ref, VIEW_GANTT)
+            views.add(gantt)
         if not row.is_recurring:
             menu.addSeparator()
             actions[menu.addAction("サブタスクを追加…")] = lambda: self._add_subtask(task_id)
@@ -550,6 +557,8 @@ class TodoView(QWidget):
             )
         menu.addSeparator()
         actions[menu.addAction("削除…")] = lambda: confirm_delete_task(self, store, task_id)
+        # 「○○で表示」のほかは、データを変える項目
+        self._guard.lock(*(action for action in actions if action not in views))
         _run_menu(menu, actions, self._tree.viewport().mapToGlobal(pos))
 
     def _add_subtask(self, parent_id: int) -> None:
@@ -567,7 +576,7 @@ class TodoView(QWidget):
     def _delete_current(self) -> None:
         """選んでいるタスクを、確認してから削除する。"""
         task_id = _task_id_of(self._tree.currentItem())
-        if task_id is not None:
+        if task_id is not None and self._guard.editable:
             confirm_delete_task(self, self._store, task_id)
 
 

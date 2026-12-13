@@ -81,6 +81,9 @@ _NO_CATEGORY_COLOR = "#888"
 _COLOR_TODAY = QColor("#E53935")
 _COLOR_DONE = QColor("#9E9E9E")
 _WHITE = QColor("#FFFFFF")
+_RADIUS = 6.0  # 帯の角の丸み
+_GRID_LINE = 0.08  # 罫線の濃さ
+_STRONG_LINE = 0.2  # 月初の罫線の濃さ
 
 
 def _ref_of(row: GanttRow) -> ItemRef | None:
@@ -262,7 +265,7 @@ class _Bar(QGraphicsItem):
         if self.selected:
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(self.scene().palette().color(QPalette.ColorRole.Text), 2))
-            painter.drawRoundedRect(self.rect.adjusted(-2, -2, 2, 2), 5, 5)
+            painter.drawRoundedRect(self.rect.adjusted(-2, -2, 2, 2), _RADIUS + 2, _RADIUS + 2)
 
     def _paint_event(self, painter: QPainter, color: QColor) -> None:
         """イベントの帯。太い帯に名前を白で書く。"""
@@ -270,7 +273,7 @@ class _Bar(QGraphicsItem):
         if self.row.done:
             color.setAlpha(_DONE_EVENT_ALPHA)
         painter.setBrush(color)
-        painter.drawRoundedRect(rect, 4, 4)
+        painter.drawRoundedRect(rect, _RADIUS, _RADIUS)
         painter.setPen(_WHITE)
         _small_font(painter)
         text_rect = rect.adjusted(6, 0, -4, 0)
@@ -288,12 +291,12 @@ class _Bar(QGraphicsItem):
         prep = row.relation is EventRelation.BEFORE or row.open_ended
         faint.setAlpha(_PREP_ALPHA if prep else _BAR_ALPHA)
         painter.setBrush(faint if row.progress is not None or prep else color)
-        painter.drawRoundedRect(rect, 3, 3)
+        painter.drawRoundedRect(rect, _RADIUS, _RADIUS)
         if row.progress is not None and row.progress > 0:
             filled = QRectF(rect)
             filled.setWidth(rect.width() * row.progress)
             painter.setBrush(color)
-            painter.drawRoundedRect(filled, 3, 3)
+            painter.drawRoundedRect(filled, _RADIUS, _RADIUS)
         if row.relation is EventRelation.BEFORE:
             # 帯の終わり(=イベント開始)に区切りを入れる
             painter.setBrush(color)
@@ -306,13 +309,13 @@ class _Bar(QGraphicsItem):
         faint.setAlpha(60)
         painter.setPen(QPen(color, 1))
         painter.setBrush(faint)
-        painter.drawRoundedRect(rect, 3, 3)
+        painter.drawRoundedRect(rect, _RADIUS, _RADIUS)
         if row.progress is not None and row.progress > 0:
             filled = QRectF(rect)
             filled.setWidth(rect.width() * row.progress)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(color)
-            painter.drawRoundedRect(filled, 3, 3)
+            painter.drawRoundedRect(filled, _RADIUS, _RADIUS)
         if not row.open_ended:
             # 目標日(締め切り)の印
             center = QPointF(rect.right(), rect.center().y())
@@ -509,6 +512,7 @@ class TimelineView(QGraphicsView):
         self.setMouseTracking(True)
         # ドラッグ中の状態: (行番号, 種類, 押した位置の x, 元の帯の矩形)
         self._drag: tuple[int, DragMode, float, QRectF] | None = None
+        self.drag_enabled = True  # 読み取り専用のときは False にして、帯を動かせなくする
         self._drag_days = 0
         self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
@@ -606,7 +610,7 @@ class TimelineView(QGraphicsView):
         """
         index = self.row_at(viewport_pos)
         bar = self.bars.get(index)
-        if bar is None:
+        if bar is None or not self.drag_enabled:
             return None
         modes = drag_modes(bar.row)
         point = self.mapToScene(viewport_pos)
@@ -750,7 +754,7 @@ class TimelineView(QGraphicsView):
                 painter.fillRect(row_rect, tint)
         self._draw_day_lines(painter, area, geometry)
         # 横線
-        painter.setPen(QPen(mix_colors(base, text, 0.12), 1))
+        painter.setPen(QPen(mix_colors(base, text, _GRID_LINE), 1))
         for index in range(first_row, last_row + 2):
             y = index * ROW_H
             painter.drawLine(QPointF(area.left(), y), QPointF(area.right(), y))
@@ -768,8 +772,8 @@ class TimelineView(QGraphicsView):
             if geometry.day(index).weekday() >= SATURDAY_COL:
                 x = geometry.day_x(index)
                 painter.fillRect(QRectF(x, area.top(), geometry.px_per_day, area.height()), weekend)
-        line = QPen(mix_colors(base, text, 0.12), 1)
-        strong = QPen(mix_colors(base, text, 0.3), 1)
+        line = QPen(mix_colors(base, text, _GRID_LINE), 1)
+        strong = QPen(mix_colors(base, text, _STRONG_LINE), 1)
         for index in range(first_day, last_day + 1):
             day = geometry.day(index)
             if day.day == 1:
@@ -1122,6 +1126,8 @@ class GanttView(QWidget):
         self.timeline.context_requested.connect(self._show_menu)
         self.timeline.drag_finished.connect(self._apply_drag)
         self.timeline.link_context_requested.connect(self._show_link_menu)
+        self._sync_drag()
+        store.read_only_changed.connect(self._sync_drag)
         self.labels.context_requested.connect(self._show_menu)
 
         for signal in (
@@ -1389,6 +1395,10 @@ class GanttView(QWidget):
 
     # --- 操作 ---
 
+    def _sync_drag(self) -> None:
+        """読み取り専用なら、帯をドラッグで動かせなくする。"""
+        self.timeline.drag_enabled = not self._store.read_only
+
     def _apply_drag(self, index: int, mode: str, days: int) -> None:
         """帯のドラッグを保存する。保存後は変更シグナル経由で作り直される。"""
         if self._data is None or not 0 <= index < len(self._data.rows):
@@ -1408,7 +1418,9 @@ class GanttView(QWidget):
         if ref.kind is ItemKind.TASK:
             actions[menu.addAction("ToDoで表示")] = lambda: store.reveal(ref, VIEW_TODO)
         if ref.kind is ItemKind.PROJECT:
-            actions[menu.addAction("編集…")] = lambda: edit_project(self, store, ref.id)
+            edit = menu.addAction("編集…")
+            edit.setEnabled(not store.read_only)
+            actions[edit] = lambda: edit_project(self, store, ref.id)
         else:
             actions[menu.addAction("カレンダーで表示")] = lambda: store.reveal(ref, VIEW_CALENDAR)
         if row.task is not None and store.recurrence(ref.id) is None:
@@ -1423,7 +1435,7 @@ class GanttView(QWidget):
             メニューの項目 → 処理。
         """
         store = self._store
-        return {
+        actions: dict[QAction, Callable[[], object]] = {
             menu.addAction("サブタスクを追加…"): lambda: self._add_subtask(task_id),
             menu.addAction("前のタスクを追加…"): lambda: add_dependency_interactive(
                 self, store, task_id, as_predecessor=True
@@ -1432,6 +1444,9 @@ class GanttView(QWidget):
                 self, store, task_id, as_predecessor=False
             ),
         }
+        for action in actions:
+            action.setEnabled(not store.read_only)
+        return actions
 
     def _add_subtask(self, parent_id: int) -> None:
         """タイトルを入力させてサブタスクを追加し、選択する。"""
@@ -1460,6 +1475,8 @@ class GanttView(QWidget):
                 dependency.predecessor_id, dependency.successor_id
             )
         }
+        for action in actions:
+            action.setEnabled(not store.read_only)
         menu.addSeparator()
         actions[menu.addAction(f"前のタスク「{before.title}」を選択")] = lambda: store.select(
             before_ref

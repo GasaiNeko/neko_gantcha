@@ -8,10 +8,13 @@ from PySide6.QtGui import QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
+    QLabel,
     QMainWindow,
     QMessageBox,
     QSplitter,
     QTabWidget,
+    QVBoxLayout,
+    QWidget,
 )
 
 from neko_gantcha import paths
@@ -19,10 +22,11 @@ from neko_gantcha.data.transfer import TransferError
 from neko_gantcha.services.store import VIEW_CALENDAR, VIEW_GANTT, VIEW_TODO
 from neko_gantcha.ui.calendar_view import CalendarView
 from neko_gantcha.ui.detail_panel import DetailPanel
+from neko_gantcha.ui.dialogs.lock_dialog import show_lock_lost
 from neko_gantcha.ui.dialogs.settings_dialog import SettingsDialog
 from neko_gantcha.ui.filter_panel import FilterPanel
 from neko_gantcha.ui.gantt_view import GanttView
-from neko_gantcha.ui.theme import apply_theme, reload_stylesheet
+from neko_gantcha.ui.theme import apply_palette, apply_theme, reload_stylesheet
 from neko_gantcha.ui.todo_view import TodoView
 
 if TYPE_CHECKING:
@@ -42,7 +46,7 @@ class MainWindow(QMainWindow):
         self._store = store
         self._data_dir = data_dir
         self._backup_dir = data_dir / paths.BACKUP_DIR_NAME
-        self.setWindowTitle("ねこがんちゃ")
+        self._was_read_only = store.read_only
         self.resize(1280, 800)
         self.setMinimumSize(960, 600)
 
@@ -58,16 +62,7 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.calendar_view, "カレンダー")
         self.tabs.addTab(self.gantt_view, "ガント")
 
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.addWidget(self.filter_panel)
-        splitter.addWidget(self.tabs)
-        splitter.addWidget(self.detail_panel)
-        splitter.setStretchFactor(0, 0)
-        splitter.setStretchFactor(1, 1)
-        splitter.setStretchFactor(2, 0)
-        splitter.setSizes([210, 710, 360])
-        splitter.setChildrenCollapsible(False)
-        self.setCentralWidget(splitter)
+        self.setCentralWidget(self._build_central())
 
         self._views = {
             VIEW_TODO: self.todo_view,
@@ -80,18 +75,46 @@ class MainWindow(QMainWindow):
         QApplication.styleHints().colorSchemeChanged.connect(self._on_color_scheme_changed)
         self._restyle_pending = False
         self._build_menu()
+        store.read_only_changed.connect(self._on_read_only_changed)
+        self._show_read_only()
 
         self.statusBar().showMessage(f"データフォルダ: {data_dir}")
         self.todo_view.focus_input()
+
+    def _build_central(self) -> QWidget:
+        """読み取り専用の帯と、左・中央・右の3つのペインを並べる。
+
+        Returns:
+            ウィンドウの中身。
+        """
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        splitter.addWidget(self.filter_panel)
+        splitter.addWidget(self.tabs)
+        splitter.addWidget(self.detail_panel)
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+        splitter.setStretchFactor(2, 0)
+        splitter.setSizes([210, 710, 360])
+        splitter.setChildrenCollapsible(False)
+        self._banner = QLabel()
+        self._banner.setObjectName("readOnlyBanner")
+        self._banner.setWordWrap(True)
+        central = QWidget()
+        layout = QVBoxLayout(central)
+        layout.setContentsMargins(8, 6, 8, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self._banner)
+        layout.addWidget(splitter, 1)
+        return central
 
     # --- メニュー ---
 
     def _build_menu(self) -> None:
         file_menu = self.menuBar().addMenu("ファイル(&F)")
         file_menu.addAction("JSON にエクスポート…", self.export_json)
-        file_menu.addAction("JSON からインポート…", self.import_json)
+        self._import_action = file_menu.addAction("JSON からインポート…", self.import_json)
         file_menu.addSeparator()
-        file_menu.addAction("今すぐバックアップ", self.backup_now)
+        self._backup_action = file_menu.addAction("今すぐバックアップ", self.backup_now)
         file_menu.addAction("バックアップのフォルダを開く", self.open_backup_dir)
         file_menu.addSeparator()
         file_menu.addAction("終了", QKeySequence("Ctrl+Q"), self.close)
@@ -161,6 +184,34 @@ class MainWindow(QMainWindow):
         self._backup_dir.mkdir(parents=True, exist_ok=True)
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._backup_dir)))
 
+    # --- 読み取り専用 ---
+
+    def _on_read_only_changed(self) -> None:
+        """編集中にロックを取られたら知らせ、帯とメニューを合わせる。"""
+        self._show_read_only()
+        if self._store.read_only and not self._was_read_only:
+            self._was_read_only = True
+            show_lock_lost(self._store.editor)
+
+    def _show_read_only(self) -> None:
+        """読み取り専用なら、タイトルと帯でそのことを示し、変更するメニューを止める。"""
+        store = self._store
+        read_only = store.read_only
+        self.setWindowTitle("ねこがんちゃ(読み取り専用)" if read_only else "ねこがんちゃ")
+        self._import_action.setEnabled(not read_only)
+        # バックアップは編集している人のアプリがとる
+        self._backup_action.setEnabled(not read_only)
+        self._banner.setVisible(read_only)
+        if store.editor_left:
+            self._banner.setText(
+                f"読み取り専用：{store.editor} がアプリを閉じました。"
+                "このアプリを開き直すと編集できます。"
+            )
+        elif read_only:
+            self._banner.setText(
+                f"読み取り専用：{store.editor} が編集中です。変更は数秒おきに読み込んで表示します。"
+            )
+
     def _show_view(self, name: str) -> None:
         """「○○で表示」で指定されたビューのタブに切り替える。"""
         view = self._views.get(name)
@@ -179,6 +230,7 @@ class MainWindow(QMainWindow):
     def _restyle(self) -> None:
         """配色が変わったあと、スタイルシートとパレットから作った色を作り直す。"""
         self._restyle_pending = False
+        apply_palette()
         app = QApplication.instance()
         if isinstance(app, QApplication):
             reload_stylesheet(app)

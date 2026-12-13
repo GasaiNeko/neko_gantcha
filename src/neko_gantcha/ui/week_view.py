@@ -19,6 +19,8 @@ from neko_gantcha.ui.calendar_canvas import (
     COLOR_MUTED,
     COLOR_NOW,
     ENDED_ALPHA,
+    GRID_LINE,
+    ROUND,
     WEEKDAYS,
     CalendarCanvas,
     keep_selected_visible,
@@ -160,15 +162,16 @@ class WeekHeader(CalendarCanvas):
         """罫線と、選択中の日の枠を描く。"""
         width, height = self.width(), self.height()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-        painter.setPen(QPen(style.mix(0.18), 1))
+        painter.setPen(QPen(style.mix(GRID_LINE), 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         for x in column_edges(width)[1:-1]:
             painter.drawLine(x, 0, x, height)
         painter.drawLine(0, height - 1, width, height - 1)
         for rect, day in self._day_hits:
             if day == state.selected_day:
+                painter.setRenderHint(QPainter.RenderHint.Antialiasing)
                 painter.setPen(QPen(style.highlight, 2))
-                painter.drawRect(rect.adjusted(1, 1, -1, -2))
+                painter.drawRoundedRect(rect.adjusted(2, 2, -2, -3), ROUND, ROUND)
 
     def _draw_labels(
         self, painter: QPainter, style: PaintStyle, rows: list[TodoRow], *, area: QRect
@@ -333,7 +336,7 @@ class TimeGrid(CalendarCanvas):
     def _draw_hours(self, painter: QPainter, style: PaintStyle) -> None:
         """時刻の罫線と目盛り、列の罫線を描く。"""
         width, height = self.width(), self.height()
-        line = style.mix(0.16)
+        line = style.mix(GRID_LINE)
         painter.setFont(style.small)
         for hour in range(HOURS):
             y = hour * HOUR_H
@@ -389,14 +392,14 @@ class TimeGrid(CalendarCanvas):
         self._item_hits.append((rect, look.ref))
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(look.fill)
-        painter.drawRoundedRect(rect, 4, 4)
+        painter.drawRoundedRect(rect, ROUND, ROUND)
         if look.mark is not None:
             painter.setBrush(look.mark)  # タスクは左端に分類の色の印
             painter.drawRoundedRect(QRect(rect.left(), rect.top(), 4, rect.height()), 2, 2)
         if self._state is not None and look.ref == self._state.selected:
             painter.setPen(QPen(style.text, 2))
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawRoundedRect(rect.adjusted(1, 1, -1, -1), 4, 4)
+            painter.drawRoundedRect(rect.adjusted(1, 1, -1, -1), ROUND, ROUND)
         painter.save()
         painter.setClipRect(rect)
         painter.setPen(look.pen)

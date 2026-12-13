@@ -1,7 +1,8 @@
-/* ねこがんちゃの共通スタイル。色は palette() を使い、Windows のライト・ダーク設定に追従させる。 */
+/* ねこがんちゃの共通スタイル。色は palette() を使い、ライト・ダークのパレット(theme.py)に追従させる。
+   角を丸め、罫線を薄くし、行の間を広めにとって、やわらかい見た目にする。 */
 QLabel#paneTitle {
     font-weight: bold;
-    padding: 2px 0;
+    padding: 4px 2px;
 }
 
 QLabel#itemTitle {
@@ -14,6 +15,16 @@ QLabel#info {
     color: #9E9E9E;
 }
 
+/* 共有フォルダでほかの人が編集中のときに、上に出す帯 */
+QLabel#readOnlyBanner {
+    background: rgba(240, 164, 58, 0.22);
+    border: 1px solid rgba(240, 164, 58, 0.55);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+}
+
+/* 一覧はカードのように角を丸める */
 QListWidget#filterList,
 QListWidget#dayList,
 QListWidget#subtaskList,
@@ -21,35 +32,127 @@ QListWidget#templateList,
 QListWidget#templateTasks,
 QTreeWidget#todoTree {
     border: 1px solid palette(mid);
+    border-radius: 10px;
+    background: palette(base);
+    padding: 4px;
+}
+
+QListWidget#filterList::item,
+QListWidget#templateList::item {
+    padding: 6px 8px;
+    border-radius: 6px;
+}
+
+QListWidget#dayList::item,
+QListWidget#subtaskList::item,
+QListWidget#templateTasks::item {
+    padding: 3px 6px;
+    border-radius: 6px;
+}
+
+QTreeWidget#todoTree::item {
+    padding: 5px 2px;
+}
+
+QListWidget::item:hover,
+QTreeWidget#todoTree::item:hover {
+    background: rgba(128, 128, 128, 0.10);
+}
+
+/* 選択は明るめの灰色を敷き、左端に山吹色の印を付ける。文字の色はそのままにする */
+QListWidget::item:selected,
+QTreeWidget#todoTree::branch:selected {
+    background: rgba(128, 128, 128, 0.20);
+    color: palette(text);
+}
+
+QListWidget::item:selected {
+    border-left: 3px solid palette(highlight);
+}
+
+QTreeWidget#todoTree::item:selected {
+    background: rgba(128, 128, 128, 0.20);
+    color: palette(text);
+}
+
+QTreeWidget#todoTree QHeaderView::section {
+    background: palette(base);
+    border: none;
+    border-bottom: 1px solid palette(mid);
+    padding: 4px 6px;
 }
 
 QSplitter#ganttSplitter {
     border: 1px solid palette(mid);
+    border-radius: 10px;
 }
 
 QLabel#ganttCorner {
     font-weight: bold;
     background: palette(alternate-base);
     border-bottom: 1px solid palette(mid);
+    border-top-left-radius: 10px;
 }
 
-QListWidget#filterList::item,
-QListWidget#templateList::item {
-    padding: 5px 4px;
+/* タブは下線で今の画面を示す */
+QTabWidget::pane {
+    border: none;
 }
 
-QTreeWidget#todoTree::item {
-    padding: 4px 2px;
+QTabBar::tab {
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 6px 16px;
+    margin-right: 2px;
+}
+
+QTabBar::tab:hover {
+    background: palette(alternate-base);
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+}
+
+QTabBar::tab:selected {
+    border-bottom: 3px solid palette(highlight);
+    font-weight: bold;
+}
+
+QSplitter::handle {
+    background: transparent;
 }
 
 QProgressBar {
-    border: 1px solid palette(mid);
-    border-radius: 3px;
-    background: palette(base);
+    border: none;
+    border-radius: 5px;
+    background: palette(alternate-base);
     color: palette(text);
     text-align: center;
 }
 
 QProgressBar::chunk {
-    background: rgba(59, 130, 246, 0.55);
+    border-radius: 5px;
+    background: rgba(240, 164, 58, 0.75);
+}
+
+QMenu {
+    border: 1px solid palette(mid);
+    border-radius: 8px;
+    padding: 4px;
+}
+
+QMenu::item {
+    padding: 5px 24px 5px 12px;
+    border-radius: 5px;
+}
+
+QMenu::item:selected {
+    background: rgba(128, 128, 128, 0.20);
+    color: palette(text);
+}
+
+QToolTip {
+    border: 1px solid palette(mid);
+    border-radius: 6px;
+    padding: 4px 6px;
 }
