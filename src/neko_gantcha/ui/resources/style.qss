@@ -16,7 +16,7 @@ QLabel#info {
 }
 
 /* 共有フォルダでほかの人が編集中のときに、上に出す帯 */
-QLabel#readOnlyBanner {
+QFrame#readOnlyBanner {
     /* 琥珀色を薄く重ねると暗い背景で茶色に見えるので、灰色の地に強調の色の線を引く */
     background: rgba(128, 128, 128, 0.16);
     border: 1px solid rgba(128, 128, 128, 0.30);
@@ -24,6 +24,10 @@ QLabel#readOnlyBanner {
     border-radius: 8px;
     padding: 6px 10px;
     margin-bottom: 4px;
+}
+
+QFrame#readOnlyBanner QLabel {
+    background: transparent;
 }
 
 /* 一覧はカードのように角を丸める */
