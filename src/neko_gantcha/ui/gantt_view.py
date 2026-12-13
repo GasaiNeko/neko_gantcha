@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
 from neko_gantcha.domain.gantt import DragMode, RowKind, drag_modes, dragged_range, row_index
 from neko_gantcha.domain.models import EventRelation
 from neko_gantcha.services.store import VIEW_CALENDAR, VIEW_TODO, ItemKind, ItemRef
-from neko_gantcha.ui.calendar_canvas import SATURDAY_COL, weekday_color
+from neko_gantcha.ui.calendar_canvas import SATURDAY_COL, SELECTED_TINT, weekday_color
 from neko_gantcha.ui.dialogs.dependency_dialog import add_dependency_interactive
 from neko_gantcha.ui.dialogs.project_dialog import edit_project
 from neko_gantcha.ui.widgets import format_datetime, mix_colors
@@ -84,6 +84,7 @@ _WHITE = QColor("#FFFFFF")
 _RADIUS = 6.0  # 帯の角の丸み
 _GRID_LINE = 0.08  # 罫線の濃さ
 _STRONG_LINE = 0.2  # 月初の罫線の濃さ
+_SELECTED_MARK = 3  # 選択中の行の左端に引く、強調の色の線の太さ
 
 
 def _ref_of(row: GanttRow) -> ItemRef | None:
@@ -744,8 +745,7 @@ class TimelineView(QGraphicsView):
         first_row = max(0, int(area.top() // ROW_H))
         last_row = min(len(self._rows) - 1, int(area.bottom() // ROW_H))
         # 行の背景(分類の見出し行と、選択中の行)
-        tint = QColor(palette.color(QPalette.ColorRole.Highlight))
-        tint.setAlpha(60)
+        tint = mix_colors(base, text, SELECTED_TINT)
         for index in range(first_row, last_row + 1):
             row_rect = QRectF(area.left(), index * ROW_H, area.width(), ROW_H)
             if self._rows[index].kind is RowKind.CATEGORY:
@@ -1060,9 +1060,12 @@ class LabelPane(QWidget):
             base = palette.color(QPalette.ColorRole.Base)
             painter.fillRect(rect, mix_colors(base, palette.color(QPalette.ColorRole.Text), 0.08))
         if index == self._selected_row:
-            tint = QColor(palette.color(QPalette.ColorRole.Highlight))
-            tint.setAlpha(60)
-            painter.fillRect(rect, tint)
+            base = palette.color(QPalette.ColorRole.Base)
+            text = palette.color(QPalette.ColorRole.Text)
+            painter.fillRect(rect, mix_colors(base, text, SELECTED_TINT))
+            # 一覧の選択と同じく、左端に強調の色の線を引く
+            mark = QRect(rect.left(), rect.top(), _SELECTED_MARK, rect.height())
+            painter.fillRect(mark, palette.color(QPalette.ColorRole.Highlight))
 
     def _draw_row(self, painter: QPainter, index: int) -> None:
         """1行ぶんの背景、分類の色の点、名前を描く。"""
