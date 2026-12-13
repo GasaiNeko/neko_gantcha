@@ -35,6 +35,8 @@ SATURDAY_COL = 5
 SUNDAY_COL = 6
 ENDED_ALPHA = 110  # 終了したイベントの帯の不透明度
 GRID_LINE = 0.1  # 罫線の濃さ(背景に文字の色を混ぜる割合)
+# 選択中の行や今日の列の濃さ。琥珀色を薄く重ねると暗い背景で茶色に見えるので、灰色で示す
+SELECTED_TINT = 0.14
 ROUND = 6  # 帯や枠の角の丸み
 _WHITE = QColor("#FFFFFF")
 _NO_CATEGORY_COLOR = "#888888"

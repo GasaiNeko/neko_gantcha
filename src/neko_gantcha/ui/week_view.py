@@ -21,6 +21,7 @@ from neko_gantcha.ui.calendar_canvas import (
     ENDED_ALPHA,
     GRID_LINE,
     ROUND,
+    SELECTED_TINT,
     WEEKDAYS,
     CalendarCanvas,
     keep_selected_visible,
@@ -327,9 +328,7 @@ class TimeGrid(CalendarCanvas):
             rect = QRect(xs[col], 0, xs[col + 1] - xs[col], self.height())
             self._day_hits.append((rect, cell.day))
             if cell.day == today:
-                tint = QColor(style.highlight)
-                tint.setAlpha(28)
-                painter.fillRect(rect, tint)
+                painter.fillRect(rect, style.mix(SELECTED_TINT / 2))
             elif cell.day == selected_day:
                 painter.fillRect(rect, style.mix(0.04))
 
