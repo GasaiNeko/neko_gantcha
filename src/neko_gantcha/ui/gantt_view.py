@@ -81,6 +81,9 @@ _NO_CATEGORY_COLOR = "#888"
 _COLOR_TODAY = QColor("#E53935")
 _COLOR_DONE = QColor("#9E9E9E")
 _WHITE = QColor("#FFFFFF")
+_RADIUS = 6.0  # 帯の角の丸み
+_GRID_LINE = 0.08  # 罫線の濃さ
+_STRONG_LINE = 0.2  # 月初の罫線の濃さ
 
 
 def _ref_of(row: GanttRow) -> ItemRef | None:
@@ -262,7 +265,7 @@ class _Bar(QGraphicsItem):
         if self.selected:
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(self.scene().palette().color(QPalette.ColorRole.Text), 2))
-            painter.drawRoundedRect(self.rect.adjusted(-2, -2, 2, 2), 5, 5)
+            painter.drawRoundedRect(self.rect.adjusted(-2, -2, 2, 2), _RADIUS + 2, _RADIUS + 2)
 
     def _paint_event(self, painter: QPainter, color: QColor) -> None:
         """イベントの帯。太い帯に名前を白で書く。"""
@@ -270,7 +273,7 @@ class _Bar(QGraphicsItem):
         if self.row.done:
             color.setAlpha(_DONE_EVENT_ALPHA)
         painter.setBrush(color)
-        painter.drawRoundedRect(rect, 4, 4)
+        painter.drawRoundedRect(rect, _RADIUS, _RADIUS)
         painter.setPen(_WHITE)
         _small_font(painter)
         text_rect = rect.adjusted(6, 0, -4, 0)
@@ -288,12 +291,12 @@ class _Bar(QGraphicsItem):
         prep = row.relation is EventRelation.BEFORE or row.open_ended
         faint.setAlpha(_PREP_ALPHA if prep else _BAR_ALPHA)
         painter.setBrush(faint if row.progress is not None or prep else color)
-        painter.drawRoundedRect(rect, 3, 3)
+        painter.drawRoundedRect(rect, _RADIUS, _RADIUS)
         if row.progress is not None and row.progress > 0:
             filled = QRectF(rect)
             filled.setWidth(rect.width() * row.progress)
             painter.setBrush(color)
-            painter.drawRoundedRect(filled, 3, 3)
+            painter.drawRoundedRect(filled, _RADIUS, _RADIUS)
         if row.relation is EventRelation.BEFORE:
             # 帯の終わり(=イベント開始)に区切りを入れる
             painter.setBrush(color)
@@ -306,13 +309,13 @@ class _Bar(QGraphicsItem):
         faint.setAlpha(60)
         painter.setPen(QPen(color, 1))
         painter.setBrush(faint)
-        painter.drawRoundedRect(rect, 3, 3)
+        painter.drawRoundedRect(rect, _RADIUS, _RADIUS)
         if row.progress is not None and row.progress > 0:
             filled = QRectF(rect)
             filled.setWidth(rect.width() * row.progress)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(color)
-            painter.drawRoundedRect(filled, 3, 3)
+            painter.drawRoundedRect(filled, _RADIUS, _RADIUS)
         if not row.open_ended:
             # 目標日(締め切り)の印
             center = QPointF(rect.right(), rect.center().y())
@@ -750,7 +753,7 @@ class TimelineView(QGraphicsView):
                 painter.fillRect(row_rect, tint)
         self._draw_day_lines(painter, area, geometry)
         # 横線
-        painter.setPen(QPen(mix_colors(base, text, 0.12), 1))
+        painter.setPen(QPen(mix_colors(base, text, _GRID_LINE), 1))
         for index in range(first_row, last_row + 2):
             y = index * ROW_H
             painter.drawLine(QPointF(area.left(), y), QPointF(area.right(), y))
@@ -768,8 +771,8 @@ class TimelineView(QGraphicsView):
             if geometry.day(index).weekday() >= SATURDAY_COL:
                 x = geometry.day_x(index)
                 painter.fillRect(QRectF(x, area.top(), geometry.px_per_day, area.height()), weekend)
-        line = QPen(mix_colors(base, text, 0.12), 1)
-        strong = QPen(mix_colors(base, text, 0.3), 1)
+        line = QPen(mix_colors(base, text, _GRID_LINE), 1)
+        strong = QPen(mix_colors(base, text, _STRONG_LINE), 1)
         for index in range(first_day, last_day + 1):
             day = geometry.day(index)
             if day.day == 1:

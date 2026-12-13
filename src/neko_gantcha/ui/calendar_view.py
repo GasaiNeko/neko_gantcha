@@ -31,6 +31,8 @@ from neko_gantcha.services.store import VIEW_GANTT, VIEW_TODO, ItemKind, ItemRef
 from neko_gantcha.ui.calendar_canvas import (
     COLOR_DONE,
     COLOR_MUTED,
+    GRID_LINE,
+    ROUND,
     WEEKDAYS,
     CalendarCanvas,
     CanvasState,
@@ -177,7 +179,7 @@ class MonthGrid(CalendarCanvas):
 
         # 罫線
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-        painter.setPen(QPen(style.mix(0.18), 1))
+        painter.setPen(QPen(style.mix(GRID_LINE), 1))
         for x in xs[1:-1]:
             painter.drawLine(x, _HEADER_H, x, height)
         for y in ys[:-1]:
@@ -188,8 +190,9 @@ class MonthGrid(CalendarCanvas):
         # 選択中の日
         for rect, day in self._day_hits:
             if day == state.selected_day:
+                painter.setRenderHint(QPainter.RenderHint.Antialiasing)
                 painter.setPen(QPen(style.highlight, 2))
-                painter.drawRect(rect.adjusted(1, 1, -1, -1))
+                painter.drawRoundedRect(rect.adjusted(2, 2, -2, -2), ROUND, ROUND)
         painter.end()
 
     def _draw_week(self, painter: QPainter, style: PaintStyle, week: _WeekRow) -> None:

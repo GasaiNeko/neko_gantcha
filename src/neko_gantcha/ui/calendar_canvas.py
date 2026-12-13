@@ -34,6 +34,8 @@ COLOR_NOW = QColor("#E53935")
 SATURDAY_COL = 5
 SUNDAY_COL = 6
 ENDED_ALPHA = 110  # 終了したイベントの帯の不透明度
+GRID_LINE = 0.1  # 罫線の濃さ(背景に文字の色を混ぜる割合)
+ROUND = 6  # 帯や枠の角の丸み
 _WHITE = QColor("#FFFFFF")
 _NO_CATEGORY_COLOR = "#888888"
 
@@ -259,11 +261,11 @@ class CalendarCanvas(QWidget):
         self._item_hits.append((rect, ref))
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(color)
-        painter.drawRoundedRect(rect, 4, 4)
+        painter.drawRoundedRect(rect, ROUND, ROUND)
         if ref == state.selected:
             painter.setPen(QPen(style.text, 2))
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawRoundedRect(rect.adjusted(1, 1, -1, -1), 4, 4)
+            painter.drawRoundedRect(rect.adjusted(1, 1, -1, -1), ROUND, ROUND)
         painter.setPen(_WHITE)
         text_rect = rect.adjusted(6, 0, -4, 0)
         label = style.metrics.elidedText(event.name, Qt.TextElideMode.ElideRight, text_rect.width())
@@ -284,7 +286,7 @@ class CalendarCanvas(QWidget):
         if selected:
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(style.highlight)
-            painter.drawRoundedRect(rect, 3, 3)
+            painter.drawRoundedRect(rect, ROUND, ROUND)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(state.category_color(row.task.category_id))
         painter.drawEllipse(rect.left() + 4, rect.center().y() - 3, 7, 7)
