@@ -22,7 +22,7 @@ from neko_gantcha.ui.detail_panel import DetailPanel
 from neko_gantcha.ui.dialogs.settings_dialog import SettingsDialog
 from neko_gantcha.ui.filter_panel import FilterPanel
 from neko_gantcha.ui.gantt_view import GanttView
-from neko_gantcha.ui.theme import apply_theme, reload_stylesheet
+from neko_gantcha.ui.theme import apply_palette, apply_theme, reload_stylesheet
 from neko_gantcha.ui.todo_view import TodoView
 
 if TYPE_CHECKING:
@@ -179,6 +179,7 @@ class MainWindow(QMainWindow):
     def _restyle(self) -> None:
         """配色が変わったあと、スタイルシートとパレットから作った色を作り直す。"""
         self._restyle_pending = False
+        apply_palette()
         app = QApplication.instance()
         if isinstance(app, QApplication):
             reload_stylesheet(app)
