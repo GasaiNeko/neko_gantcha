@@ -146,7 +146,7 @@ def main() -> int:
     if editor_name is not None:
         store.enter_read_only(editor_name)
     _install_read_only_hook()
-    apply_theme(store.theme())
+    apply_theme(store.theme(), store.accent())
     # バックアップに失敗しても起動は続ける。次回の起動でまた試す
     with contextlib.suppress(OSError, sqlite3.Error):
         store.auto_backup(paths.backup_dir())

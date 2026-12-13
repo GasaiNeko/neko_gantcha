@@ -7,7 +7,7 @@
     license-files = ["LICENSE"]
     requires-python = ">=3.14"
     # アプリが使う Qt は QtCore / QtGui / QtWidgets だけなので、Essentials だけに依存する。
-    # Addons(GPLでしか使えないモジュールを含む)は入れない
+    # Addons(GPL でしか使えないモジュールを含む)は入れない
     dependencies = ["PySide6-Essentials>=6.11"]
 
 [project.gui-scripts]
