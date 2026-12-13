@@ -6,9 +6,9 @@
 
 | ソフトウェア | バージョン | ライセンス | 全文 |
 | --- | --- | --- | --- |
-| Qt | 6.12.0 | GNU LGPL v3 | `LGPL-3.0.txt`、`GPL-3.0.txt` |
+| Qt | 6.12.1 | GNU LGPL v3 | `LGPL-3.0.txt`、`GPL-3.0.txt` |
 | Qt に組み込まれた第三者のコンポーネント | — | MIT、BSD、Zlib、FTL ほか | `QT_THIRD_PARTY_NOTICES.md`、`qt` フォルダ |
-| Qt for Python(PySide6、shiboken6) | 6.12.0 | GNU LGPL v3 | `LGPL-3.0.txt`、`GPL-3.0.txt` |
+| Qt for Python(PySide6、shiboken6) | 6.12.1 | GNU LGPL v3 | `LGPL-3.0.txt`、`GPL-3.0.txt` |
 | Python | 3.14.10 | PSF License v2 ほか | `Python-LICENSE.txt` |
 | OpenSSL | 3.5.9 | Apache License 2.0 | `Apache-2.0.txt` |
 | mpdecimal | 4.0.0 | BSD 2-Clause | このファイルの下部 |
@@ -31,7 +31,7 @@
   - `PySide6\plugins\platforms\qwindows.dll`、`plugins\styles\qmodernwindowsstyle.dll`、`plugins\imageformats\qico.dll`
   - `PySide6\translations\qtbase_ja.qm`、`qt_ja.qm`
   - `shiboken6\shiboken6.abi3.dll`、`Shiboken.pyd`
-- 改変: していません。PyPI で配布されている PySide6-Essentials 6.12.0 と shiboken6 6.12.0 をそのまま使っています。
+- 改変: していません。PyPI で配布されている PySide6-Essentials 6.12.1 と shiboken6 6.12.1 をそのまま使っています。
 - 差し替え: これらは別ファイルの DLL / pyd として置いてあるので、互換性のあるバージョンや、自分でビルドしたものに差し替えて使えます。
 - ソースコードの入手先:
   - Qt: <https://download.qt.io/official_releases/qt/>(過去のバージョンは <https://download.qt.io/archive/qt/>)、<https://code.qt.io/cgit/qt/>
