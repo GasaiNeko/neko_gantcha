@@ -1396,17 +1396,6 @@ class AppStore(QObject):  # noqa: PLR0904
         """
         return self._templates.task_counts()
 
-    def template_named(self, name: str) -> EventTemplate | None:
-        """名前でテンプレートを探す。
-
-        Args:
-            name: テンプレートの名前。前後の空白は除く。
-
-        Returns:
-            テンプレート。なければ None。
-        """
-        return self._templates.get_by_name(name.strip())
-
     @_writes
     def save_template_from_event(
         self, event_id: int, name: str, *, replace: bool = False

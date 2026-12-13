@@ -94,7 +94,7 @@ def test_category_in_use_cannot_be_deleted(conn: sqlite3.Connection) -> None:
 # --- イベント ---
 
 
-def test_event_roundtrip_and_queries(conn: sqlite3.Connection) -> None:
+def test_event_roundtrip_and_list(conn: sqlite3.Connection) -> None:
     repo = EventRepository(conn)
     event = add_event(conn, url="https://example.com", note="メモ")
     earlier = add_event(
@@ -103,12 +103,6 @@ def test_event_roundtrip_and_queries(conn: sqlite3.Connection) -> None:
     assert repo.get(event.saved_id) == event
     assert [e.id for e in repo.list_all()] == [earlier.id, event.id]  # 開始日時順
     assert repo.list_all(category_id=2) == []
-
-    assert [e.id for e in repo.list_active(dt("2026-11-21T00:00"))] == [event.id]
-    assert repo.list_active(dt("2026-11-27T23:59")) == []  # 終了時刻は含まない
-    november = repo.list_overlapping(dt("2026-11-01T00:00"), dt("2026-12-01T00:00"))
-    assert len(november) == 2
-    assert repo.list_overlapping(dt("2026-11-09T00:00"), dt("2026-11-20T19:00")) == []
 
 
 def test_event_end_before_start_is_rejected(conn: sqlite3.Connection) -> None:
@@ -332,10 +326,6 @@ def test_completion_history_queries(conn: sqlite3.Connection) -> None:
     repo.set_count(second.saved_id, "2026-11-16", 1, now=NOW)
     repo.set_count(second.saved_id, "2026-W47", 1, now=NOW)
 
-    assert [c.period_key for c in repo.list_for_task(first.saved_id)] == [
-        "2026-11-15",
-        "2026-11-16",
-    ]
     assert len(repo.list_for_keys(["2026-11-16"])) == 2
     assert len(repo.list_for_keys(["2026-11-15", "2026-W47"])) == 2
     assert repo.list_for_keys([]) == []
@@ -349,4 +339,4 @@ def test_deleting_task_removes_recurrence_and_completions(conn: sqlite3.Connecti
     TaskRepository(conn).delete(task.saved_id)
 
     assert RecurrenceRepository(conn).get(task.saved_id) is None
-    assert CompletionRepository(conn).list_for_task(task.saved_id) == []
+    assert CompletionRepository(conn).get(task.saved_id, "2026-11-16") is None

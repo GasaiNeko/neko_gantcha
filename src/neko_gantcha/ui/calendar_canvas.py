@@ -192,17 +192,6 @@ class CalendarCanvas(QWidget):
                 return day
         return None
 
-    def item_rects(self, ref: ItemRef) -> list[QRect]:
-        """指定した項目が描かれている矩形を返す(テストと確認用)。
-
-        Args:
-            ref: 項目。
-
-        Returns:
-            矩形の一覧。
-        """
-        return [rect for rect, hit in self._item_hits if hit == ref]
-
     def double_click_target(self, pos: QPoint) -> date | datetime | None:
         """ダブルクリックで追加するタスクの期限を返す。既定ではその日。
 
