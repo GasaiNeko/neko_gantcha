@@ -1,6 +1,6 @@
 [project]
     name = "neko_gantcha"
-    version = "1.2.0"
+    version = "1.2.1"
     description = "ソシャゲのイベントとタスクを ToDo・カレンダー・ガントで管理する Windows デスクトップアプリ"
     readme = "README.md"
     license = "MIT"

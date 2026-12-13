@@ -17,8 +17,10 @@ QLabel#info {
 
 /* 共有フォルダでほかの人が編集中のときに、上に出す帯 */
 QLabel#readOnlyBanner {
-    background: rgba(240, 164, 58, 0.22);
-    border: 1px solid rgba(240, 164, 58, 0.55);
+    /* 琥珀色を薄く重ねると暗い背景で茶色に見えるので、灰色の地に強調の色の線を引く */
+    background: rgba(128, 128, 128, 0.16);
+    border: 1px solid rgba(128, 128, 128, 0.30);
+    border-left: 4px solid palette(highlight);
     border-radius: 8px;
     padding: 6px 10px;
     margin-bottom: 4px;
