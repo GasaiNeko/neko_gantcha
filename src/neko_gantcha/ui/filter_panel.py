@@ -22,6 +22,7 @@ from neko_gantcha.services.store import VIEW_GANTT, ItemKind, ItemRef
 from neko_gantcha.ui.dialogs.event_dialog import confirm_delete_event, duplicate_event, edit_event
 from neko_gantcha.ui.dialogs.project_dialog import confirm_delete_project, edit_project
 from neko_gantcha.ui.dialogs.template_dialog import create_from_template, save_as_template
+from neko_gantcha.ui.read_only import EditGuard
 from neko_gantcha.ui.widgets import color_icon, format_datetime
 
 if TYPE_CHECKING:
@@ -111,6 +112,7 @@ class FilterPanel(QWidget):
     def __init__(self, store: AppStore, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._store = store
+        self._guard = EditGuard(store, self)
         self._building = False
         self._events_pending = False
         self._projects_pending = False
@@ -166,6 +168,7 @@ class FilterPanel(QWidget):
         self._projects.itemDoubleClicked.connect(self._edit_project_item)
         self._projects.customContextMenuRequested.connect(self._show_project_menu)
         add_project.clicked.connect(self._add_project)
+        self._guard.add(add_project)
 
     def _build_events(self, layout: QVBoxLayout) -> None:
         """イベントの見出し、一覧、追加ボタンを並べる。"""
@@ -188,6 +191,7 @@ class FilterPanel(QWidget):
         self._events.customContextMenuRequested.connect(self._show_event_menu)
         add_event.clicked.connect(self._add_event)
         from_template.clicked.connect(lambda: create_from_template(self, self._store))
+        self._guard.add(add_event, from_template)
 
     # --- 分類 ---
 
@@ -278,7 +282,7 @@ class FilterPanel(QWidget):
     def _edit_project_item(self, item: QListWidgetItem) -> None:
         """ダブルクリックしたプロジェクトを編集する。"""
         project_id = item.data(_ROLE_ID)
-        if project_id is not None:
+        if project_id is not None and self._guard.editable:
             edit_project(self, self._store, project_id)
 
     def _show_project_menu(self, pos: QPoint) -> None:
@@ -287,16 +291,20 @@ class FilterPanel(QWidget):
         project_id = item.data(_ROLE_ID) if item is not None else None
         menu = QMenu(self)
         actions: dict[QAction, Callable[[], object]] = {}
+        views: set[QAction] = set()
         if project_id is not None:
             ref = ItemRef(ItemKind.PROJECT, int(project_id))
             actions[menu.addAction("編集…")] = lambda: edit_project(self, self._store, ref.id)
-            actions[menu.addAction("ガントで表示")] = lambda: self._store.reveal(ref, VIEW_GANTT)
+            gantt = menu.addAction("ガントで表示")
+            actions[gantt] = lambda: self._store.reveal(ref, VIEW_GANTT)
+            views.add(gantt)
             menu.addSeparator()
             actions[menu.addAction("削除…")] = lambda: confirm_delete_project(
                 self, self._store, ref.id
             )
             menu.addSeparator()
         actions[menu.addAction("プロジェクトを追加…")] = self._add_project
+        self._guard.lock(*(action for action in actions if action not in views))
         _run_menu(menu, actions, self._projects.viewport().mapToGlobal(pos))
 
     # --- イベント ---
@@ -368,7 +376,8 @@ class FilterPanel(QWidget):
 
     def _edit_event_item(self, item: QListWidgetItem) -> None:
         """ダブルクリックしたイベントを編集する。"""
-        edit_event(self, self._store, item.data(_ROLE_ID))
+        if self._guard.editable:
+            edit_event(self, self._store, item.data(_ROLE_ID))
 
     def _show_event_menu(self, pos: QPoint) -> None:
         """イベントの一覧の右クリックメニューを出す。"""
@@ -385,4 +394,5 @@ class FilterPanel(QWidget):
         }
         menu.addSeparator()
         actions[menu.addAction("削除…")] = lambda: confirm_delete_event(self, store, event_id)
+        self._guard.lock(*actions)
         _run_menu(menu, actions, self._events.viewport().mapToGlobal(pos))
