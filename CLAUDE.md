@@ -224,6 +224,10 @@ subprocess.run(cmd, check=True)  # noqa: S603  # cmd は固定値のリストで
 - `__init__.py` がないこと(INP001)
 - docstring(D、DOC)
 
+### ツール(`tools/`)で外しているルール
+
+`tools/*.py` は単体で実行するスクリプトなので、`__init__.py` がないこと(INP001)と、bool を位置引数で渡すこと(FBT003)だけを外している。
+
 ### ルールの調べ方
 
 知らないルールのコードで指摘されたら、推測で直さずに説明を読む。

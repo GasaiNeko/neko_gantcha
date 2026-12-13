@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import datetime
 
 from neko_gantcha.domain.models import Event, EventRelation, Freq, Recurrence, Task
-from neko_gantcha.domain.schedule import TaskKind, effective_range, is_recurrence_active, task_kind
+from neko_gantcha.domain.schedule import effective_range, is_recurrence_active
 
 
 def dt(text: str) -> datetime:
@@ -78,23 +78,6 @@ def test_relation_is_ignored_without_matching_event() -> None:
     # イベントが削除されて event_id だけ NULL になった場合
     orphan = make_task(event_id=None, event_relation=EventRelation.BEFORE)
     assert effective_range(orphan, make_event()) == (None, None)
-    assert task_kind(orphan, None, None) is TaskKind.STANDING
-
-
-def test_task_kind() -> None:
-    event = make_event()
-    assert task_kind(make_task(), None, None) is TaskKind.STANDING
-    assert task_kind(make_task(due_at=NOW), None, None) is TaskKind.DATED
-    during = make_task(event_id=1, event_relation=EventRelation.DURING)
-    before = make_task(event_id=1, event_relation=EventRelation.BEFORE)
-    assert task_kind(during, None, event) is TaskKind.EVENT_DURING
-    assert task_kind(before, None, event) is TaskKind.EVENT_BEFORE
-    for freq, kind in (
-        (Freq.DAILY, TaskKind.DAILY),
-        (Freq.WEEKLY, TaskKind.WEEKLY),
-        (Freq.MONTHLY, TaskKind.MONTHLY),
-    ):
-        assert task_kind(make_task(id=5), Recurrence(5, freq), None) is kind
 
 
 def test_recurrence_active_window() -> None:

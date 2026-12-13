@@ -5,7 +5,7 @@ from datetime import datetime, time, timedelta
 import pytest
 
 from neko_gantcha.domain.models import Freq, ResetRule
-from neko_gantcha.domain.periods import current_period, next_reset, period_key
+from neko_gantcha.domain.periods import current_period, period_key
 
 GAME = ResetRule(time(5, 0), 0, 1)  # 毎日 5:00・月曜・毎月1日
 LIFE = ResetRule(time(0, 0), 0, 1)  # 0:00・月曜・1日
@@ -28,11 +28,10 @@ def test_daily_just_before_and_at_reset() -> None:
     assert period_key(Freq.DAILY, dt("2026-11-17T05:00:00"), GAME) == "2026-11-17"
 
 
-def test_daily_bounds_and_next_reset() -> None:
+def test_daily_bounds() -> None:
     period = current_period(Freq.DAILY, dt("2026-11-17T03:00"), GAME)
     assert period.start == dt("2026-11-16T05:00")
     assert period.end == dt("2026-11-17T05:00")
-    assert next_reset(Freq.DAILY, dt("2026-11-17T03:00"), GAME) == dt("2026-11-17T05:00")
 
 
 def test_daily_midnight_reset() -> None:

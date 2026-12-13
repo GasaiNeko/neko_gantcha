@@ -1,33 +1,13 @@
-"""タスクの実効開始・期限の解決と、表示用の分類。"""
+"""タスクの実効開始・期限の解決と、繰り返しの有効期間の判定。"""
 
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from neko_gantcha.domain.models import EventRelation, Freq
+from neko_gantcha.domain.models import EventRelation
 
 if TYPE_CHECKING:
     from datetime import datetime
 
     from neko_gantcha.domain.models import Event, Recurrence, Task
-
-
-class TaskKind(StrEnum):
-    """ToDo などで表示を分けるための、タスクの種類。"""
-
-    DAILY = "daily"
-    WEEKLY = "weekly"
-    MONTHLY = "monthly"
-    EVENT_DURING = "event_during"
-    EVENT_BEFORE = "event_before"
-    DATED = "dated"  # 開始か期限を持つ単発タスク
-    STANDING = "standing"  # 恒常タスク
-
-
-_FREQ_KINDS = {
-    Freq.DAILY: TaskKind.DAILY,
-    Freq.WEEKLY: TaskKind.WEEKLY,
-    Freq.MONTHLY: TaskKind.MONTHLY,
-}
 
 
 def _linked_event(task: Task, event: Event | None) -> Event | None:
@@ -63,26 +43,6 @@ def effective_range(task: Task, event: Event | None) -> tuple[datetime | None, d
     if task.event_relation is EventRelation.DURING:
         return task.start_at or linked.start_at, task.due_at or linked.end_at
     return task.start_at, linked.start_at
-
-
-def task_kind(task: Task, recurrence: Recurrence | None, event: Event | None) -> TaskKind:
-    """タスクの種類を判定する。
-
-    Args:
-        task: 対象のタスク。
-        recurrence: タスクの繰り返しの設定。なければ None。
-        event: タスクに紐付くイベント。なければ None。
-
-    Returns:
-        繰り返し、イベント、日付の有無から決めた種類。
-    """
-    if recurrence is not None:
-        return _FREQ_KINDS[recurrence.freq]
-    if _linked_event(task, event) is not None:
-        during = task.event_relation is EventRelation.DURING
-        return TaskKind.EVENT_DURING if during else TaskKind.EVENT_BEFORE
-    dated = task.start_at is not None or task.due_at is not None
-    return TaskKind.DATED if dated else TaskKind.STANDING
 
 
 def is_recurrence_active(recurrence: Recurrence, now: datetime, event: Event | None) -> bool:

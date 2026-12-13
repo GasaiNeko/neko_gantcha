@@ -84,20 +84,6 @@ def period_key(freq: Freq, now: datetime, rule: ResetRule) -> str:
     return current_period(freq, now, rule).key
 
 
-def next_reset(freq: Freq, now: datetime, rule: ResetRule) -> datetime:
-    """次にリセットされる日時を返す。
-
-    Args:
-        freq: 繰り返しの頻度。
-        now: 現在の日時。
-        rule: リセットの設定。
-
-    Returns:
-        now を含む期間の終わり(次の期間の始まり)。
-    """
-    return current_period(freq, now, rule).end
-
-
 def _reset_offset(rule: ResetRule) -> timedelta:
     t = rule.daily_time
     return timedelta(hours=t.hour, minutes=t.minute, seconds=t.second)

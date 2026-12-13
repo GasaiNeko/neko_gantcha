@@ -1,4 +1,4 @@
-"""週表示カレンダー(フェーズ9)のテスト。"""
+"""週表示カレンダーのテスト。"""
 
 from dataclasses import replace
 from datetime import date, datetime, time
@@ -188,7 +188,8 @@ def test_build_week_splits_all_day_and_timed() -> None:
         [],
     ]
     timed = sorted(
-        (b.col, must(b.event).name if b.is_event else must(b.row).task.title) for b in view.blocks
+        (b.col, must(b.event).name if b.event is not None else must(b.row).task.title)
+        for b in view.blocks
     )
     assert timed == [(2, "共闘"), (2, "買い物"), (4, "編成")]
     # 日課の達成数は過去と当日だけ

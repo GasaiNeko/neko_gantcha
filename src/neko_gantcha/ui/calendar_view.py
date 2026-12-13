@@ -404,15 +404,6 @@ class CalendarView(QWidget):
     # --- 表示する月と日 ---
 
     @property
-    def shown_month(self) -> tuple[int, int]:
-        """月表示で出している年月。
-
-        Returns:
-            (年, 月)。
-        """
-        return self._year, self._month
-
-    @property
     def selected_day(self) -> date:
         """選択中の日。
 
@@ -429,15 +420,6 @@ class CalendarView(QWidget):
             MODE_MONTH か MODE_WEEK。
         """
         return self._mode
-
-    @property
-    def shown_week(self) -> date:
-        """週表示で出している週。
-
-        Returns:
-            その週の最初の日。
-        """
-        return self._week_first
 
     def _week_of(self, day: date) -> date:
         """その日を含む週の最初の日を、設定の週の始まりで返す。
