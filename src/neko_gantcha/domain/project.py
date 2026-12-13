@@ -190,7 +190,7 @@ def subtask_progress(tasks: Iterable[Task]) -> dict[int, Progress]:
             return result[task_id].done, result[task_id].total
         done = total = 0
         for child in children.get(task_id, []):
-            if child.id in children:
+            if child.id is not None and child.id in children:
                 child_done, child_total = count(child.id)
             else:
                 child_done, child_total = int(child.status is TaskStatus.DONE), 1
