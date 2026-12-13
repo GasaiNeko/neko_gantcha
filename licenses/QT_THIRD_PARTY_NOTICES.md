@@ -1,8 +1,8 @@
 # Qt に含まれる第三者のコンポーネント
 
-配布物に入っている Qt 6.12.0 の DLL(`Qt6Core.dll`、`Qt6Gui.dll`、`Qt6Widgets.dll`)とプラグイン(`qwindows.dll`、`qmodernwindowsstyle.dll`、`qico.dll`)には、Qt の開発元以外が作ったコンポーネントが組み込まれています。その著作権の表示とライセンスを、ここにまとめます。
+配布物に入っている Qt 6.12.1 の DLL(`Qt6Core.dll`、`Qt6Gui.dll`、`Qt6Widgets.dll`)とプラグイン(`qwindows.dll`、`qmodernwindowsstyle.dll`、`qico.dll`)には、Qt の開発元以外が作ったコンポーネントが組み込まれています。その著作権の表示とライセンスを、ここにまとめます。
 
-- 一覧は Qt 6.12.0 のソース(qtbase の `qt_attribution.json`)と、Qt の文書「Licenses Used in Qt」(<https://doc.qt.io/qt-6/licenses-used-in-qt.html>)をもとに作りました。著作権の表示は `qt_attribution.json` の記載をそのまま写しています。
+- 一覧は Qt 6.12.1 のソース(qtbase の `qt_attribution.json`)と、Qt の文書「Licenses Used in Qt」(<https://doc.qt.io/qt-6/licenses-used-in-qt.html>)をもとに作りました。著作権の表示は `qt_attribution.json` の記載をそのまま写しています。
 - バイナリで配布するときに全文を添えるよう求めているライセンスは、その全文を `qt/` フォルダ(Apache License 2.0 だけはこのフォルダの `Apache-2.0.txt`)に置いています。全文は qtbase の `LICENSES/` フォルダのものです。MIT や BSD などのひな形にある`<year> <copyright holders>` などの欄は、下の著作権の表示に読み替えてください。
 - パブリックドメインや CC0 のもの、バイナリの配布に条件のないもの(zlib、libpng など)は、全文を添えずに著作権の表示だけを載せています。
 - 「A AND B」は両方が適用されるライセンスです。どちらかを選べるもの(「A OR B」)は、選んだほうを書いています。
@@ -25,11 +25,11 @@ Portions of this software are copyright © 2026 The FreeType Project (https://fr
 | Apache Tika MimeType Definitions | c29724782854 | MIME タイプの判定(QMimeDatabase) | Apache-2.0 | `Apache-2.0.txt` |
 | Efficient Binary-Decimal and Decimal-Binary Conversion Routines for IEEE Doubles | 3.4.0 | 浮動小数点数と文字列の変換 | BSD-3-Clause | `qt/BSD-3-Clause.txt` |
 | Easing Equations by Robert Penner | — | イージング曲線(QEasingCurve) | BSD-3-Clause | `qt/BSD-3-Clause.txt` |
-| Data Compression Library (zlib) | 1.3.2 | データの圧縮(qCompress など) | Zlib | なし(バイナリの配布に条件なし) |
-| PCRE2 | 10.48 | 正規表現(QRegularExpression) | BSD-3-Clause(PCRE2 の例外つき) | `qt/BSD-3-Clause.txt` |
-| PCRE2 - Stack-less Just-In-Time Compiler | 10.48 | 正規表現の JIT コンパイル(QRegularExpression) | BSD-2-Clause | `qt/BSD-2-Clause.txt` |
+| Data Compression Library (zlib) | 1.4 | データの圧縮(qCompress など) | Zlib | なし(バイナリの配布に条件なし) |
+| PCRE2 | 10.49 | 正規表現(QRegularExpression) | BSD-3-Clause(PCRE2 の例外つき) | `qt/BSD-3-Clause.txt` |
+| PCRE2 - Stack-less Just-In-Time Compiler | 10.49 | 正規表現の JIT コンパイル(QRegularExpression) | BSD-2-Clause | `qt/BSD-2-Clause.txt` |
 | SipHash Algorithm | — | ハッシュ表(QHash) | CC0-1.0 | なし(パブリックドメインと同等) |
-| TinyCBOR | 7.0 | CBOR の読み書き(QCborStreamReader、QCborStreamWriter) | MIT | `qt/MIT.txt` |
+| TinyCBOR | 7.1 | CBOR の読み書き(QCborStreamReader、QCborStreamWriter) | MIT | `qt/MIT.txt` |
 | BLAKE2 (reference implementation) | ed1974ea8343 | ハッシュ値の計算(QCryptographicHash) | CC0-1.0(CC0-1.0 と Apache-2.0 から選択) | なし(パブリックドメインと同等) |
 | MD4 | — | ハッシュ値の計算(QCryptographicHash) | CC0-1.0 | なし(パブリックドメインと同等) |
 | MD5 | — | ハッシュ値の計算(QCryptographicHash) | CC0-1.0 | なし(パブリックドメインと同等) |
@@ -37,20 +37,20 @@ Portions of this software are copyright © 2026 The FreeType Project (https://fr
 | Secure Hash Algorithms SHA-384 and SHA-512 | — | ハッシュ値の計算(QCryptographicHash) | BSD-3-Clause | `qt/BSD-3-Clause.txt` |
 | Secure Hash Algorithm SHA-3 - Keccak | 3.2 | ハッシュ値の計算(QCryptographicHash) | CC0-1.0 | なし(パブリックドメインと同等) |
 | Secure Hash Algorithm SHA-3 - brg_endian | 1.0.0 | ハッシュ値の計算(QCryptographicHash) | BSD-2-Clause | `qt/BSD-2-Clause.txt` |
-| Freetype 2 | 2.14.3 | フォントの読み込みと描画(Qt GUI) | FTL(FTL と GPL-2.0-only から選択) | なし(上記のクレジットの表示だけ) |
+| Freetype 2 | 2.15.0 | フォントの読み込みと描画(Qt GUI) | FTL(FTL と GPL-2.0-only から選択) | なし(上記のクレジットの表示だけ) |
 | Freetype 2 - zlib | — | FreeType に含まれる zlib(Qt GUI) | Zlib | なし(バイナリの配布に条件なし) |
 | Freetype 2 - Bitmap Distribution Format (BDF) support | — | FreeType の BDF フォントの読み込み(Qt GUI) | MIT | `qt/MIT.txt` |
 | Freetype 2 - Portable Compiled Format (PCF) support | — | FreeType の PCF フォントの読み込み(Qt GUI) | MIT AND MIT-open-group | `qt/MIT.txt`、`qt/MIT-open-group.txt` |
 | Anti-aliasing rasterizer from FreeType 2 | — | アンチエイリアスの描画(Qt GUI) | FTL(FTL と GPL-2.0-only から選択) | なし(上記のクレジットの表示だけ) |
-| HarfBuzz-NG | 14.5.0 | 文字の組版(Qt GUI) | MIT | `qt/MIT.txt` |
+| HarfBuzz-NG | 15.1.0 | 文字の組版(Qt GUI) | MIT | `qt/MIT.txt` |
 | Emoji Segmenter | 0.4.0 | 絵文字の区切りの判定(Qt GUI) | Apache-2.0 | `Apache-2.0.txt` |
-| LibPNG | 1.6.58 | PNG 画像の読み書き(Qt GUI) | Libpng AND libpng-2.0 | なし(バイナリの配布に条件なし) |
+| LibPNG | 1.6.59 | PNG 画像の読み書き(Qt GUI) | Libpng AND libpng-2.0 | なし(バイナリの配布に条件なし) |
 | sRGB color profile icc file | — | sRGB のカラープロファイル(Qt GUI) | LicenseRef-ICC-License | なし(改変しなければ制限なし) |
-| MD4C | 0.5.3 | Markdown の読み込み(QTextDocument) | MIT | `qt/MIT.txt` |
+| MD4C | 0.6.0 | Markdown の読み込み(QTextDocument) | MIT | `qt/MIT.txt` |
 | Adobe Glyph List For New Fonts | 1.7 | PDF の出力(Qt GUI) | BSD-3-Clause | `qt/BSD-3-Clause.txt` |
 | Smooth Scaling Algorithm | — | 画像のなめらかな縮小(QImage) | BSD-2-Clause AND Imlib2 | `qt/BSD-2-Clause.txt`、`qt/Imlib2.txt` |
 | X Server helper | — | 領域の計算(QRegion) | X11 AND HPND | `qt/X11.txt`、`qt/HPND.txt` |
-| XSVG | — | 円弧の計算(Qt GUI) | HPND-sell-variant | `qt/HPND-sell-variant.txt` |
+| XSVG | 0.2.1 | 円弧の計算(Qt GUI) | HPND-sell-variant | `qt/HPND-sell-variant.txt` |
 | WebGradients | — | グラデーションの既定値(QGradient) | MIT | `qt/MIT.txt` |
 | OpenGL Headers | Revision 27684 | OpenGL のヘッダー(Qt GUI) | MIT | `qt/MIT.txt` |
 | OpenGL ES 2 Headers | Revision 27673 | OpenGL ES 2 のヘッダー(Qt GUI) | MIT | `qt/MIT.txt` |
@@ -129,7 +129,7 @@ Copyright (C) 2016 Intel Corporation
 ### TinyCBOR
 
 ```text
-Copyright (C) 2015-2025 Intel Corporation
+Copyright (C) 2015-2026 Intel Corporation
 ```
 
 ### BLAKE2 (reference implementation)
@@ -303,7 +303,7 @@ Copyright International Color Consortium, 2015
 ### MD4C
 
 ```text
-Copyright © 2016-2024 Martin Mitáš
+Copyright © 2016-2026 Martin Mitáš
 ```
 
 ### Adobe Glyph List For New Fonts
