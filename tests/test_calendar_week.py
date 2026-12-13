@@ -1,4 +1,4 @@
-"""週表示カレンダー(フェーズ9)のテスト。"""
+"""週表示カレンダーのテスト。"""
 
 from dataclasses import replace
 from datetime import date, datetime, time
