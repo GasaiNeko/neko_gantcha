@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QMessageBox
 
+from neko_gantcha.ui.messages import ask_yes_no, plain_box, warn
+
 if TYPE_CHECKING:
     from neko_gantcha.domain.lock import LockOwner
 
@@ -29,7 +31,7 @@ def ask_open_mode(holder: LockOwner, *, unknown: bool) -> OpenMode:
     Returns:
         選んだ開き方。
     """
-    box = QMessageBox(QMessageBox.Icon.Information, _TITLE, "")
+    box = plain_box(None, _TITLE, "", icon=QMessageBox.Icon.Information)
     if unknown:
         box.setText("ほかの人がこのデータを編集中の可能性があります。")
     else:
@@ -62,16 +64,14 @@ def _confirm_force(holder: LockOwner, *, unknown: bool) -> bool:
         消してよければ True。
     """
     who = "ほかの人" if unknown else holder.label
-    answer = QMessageBox.warning(
+    return ask_yes_no(
         None,
         _TITLE,
         f"{who} がアプリを開いたままなら、データが壊れるおそれがあります。\n"
         "相手のアプリが異常終了したなど、だれも使っていないとわかっているときだけ続けてください。\n\n"
         "編集中の印を消して開きますか?",
-        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-        QMessageBox.StandardButton.No,
+        icon=QMessageBox.Icon.Warning,
     )
-    return answer == QMessageBox.StandardButton.Yes
 
 
 def show_lock_lost(editor: str) -> None:
@@ -80,7 +80,7 @@ def show_lock_lost(editor: str) -> None:
     Args:
         editor: 今編集している人。
     """
-    QMessageBox.warning(
+    warn(
         None,
         _TITLE,
         f"{editor} がこのデータを編集用に開いたため、読み取り専用に切り替えました。\n"
